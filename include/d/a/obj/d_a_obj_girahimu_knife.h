@@ -33,6 +33,15 @@ public:
         PATTERN_SURROUND_V = 7  // Surround Player Vertically
     };
 
+    /** Values for mState. Picks which waiting state the knife moves to from Wait. */
+    enum WaitType_e {
+        WAIT_TYPE_SPIN = 4,      // SpinWait: tumbles in place next to its owner
+        WAIT_TYPE_SPIN_FREE = 5, // SpinFreeWait: lines up in a row above its owner
+        WAIT_TYPE_CIRCLE = 6,    // CircleWait: circles the player
+        WAIT_TYPE_FREE = 8,      // FreeWait
+        WAIT_TYPE_NONE = 9,      // Stays in Wait
+    };
+
     virtual int create() override;
     virtual int draw() override;
     virtual bool createHeap() override;
@@ -61,8 +70,10 @@ public:
     void fn_239_1F50(const mVec3_c &target, f32 add);
     void fn_239_2110(const mVec3_c &target, f32 add, s16 ang);
     void setTarget(const mVec3_c &t);
-    void fn_239_2360(bool, bool, f32 zVel);
-    void fn_239_2460(bool, bool, f32 velMult);
+    /** Fires level along the ground in the direction from the owner to the player */
+    void shootForward(bool bOnlyIfWaiting, bool bHoming, f32 zVel);
+    /** Fires straight at the player's chest */
+    void shootAtPlayer(bool bOnlyIfWaiting, bool, f32 velMult);
     bool isWaiting();
     bool isCircleWait();
     bool lineCheck();
@@ -97,9 +108,9 @@ private:
     /* 0x6D2 */ u16 mGlowEmitterId;
     /* 0x6D4 */ u16 mTrailEmitterId;
     /* 0x6D6 */ u16 field_0x6D6;
-    /* 0x6D8 */ mVec3_c field_0x6D8;
-    /* 0x6E4 */ mVec3_c field_0x6E4;
-    /* 0x6F0 */ mAng3_c field_0x6F0;
+    /* 0x6D8 */ mVec3_c mOwnerPosition;     // Ghirahim's position
+    /* 0x6E4 */ mVec3_c mOwnerHandPosition; // Ghirahim's right hand position
+    /* 0x6F0 */ mAng3_c mOwnerRotation;     // Ghirahim's rotation
     /* 0x6F6 */ mAng3_c field_0x6F6;
     /* 0x7FC */ u8 _0x6FC[0x704 - 0x6FC];
     /* 0x704 */ mQuat_c field_0x704;
@@ -113,14 +124,14 @@ private:
     /* 0x77C */ f32 field_0x77C;
     /* 0x780 */ mAng field_0x780;
     /* 0x784 */ s32 mKnifePattern;
-    /* 0x788 */ s32 mState;
+    /* 0x788 */ s32 mState; // WaitType_e
     /* 0x78C */ bool field_0x78C;
     /* 0x78D */ bool field_0x78D;
-    /* 0x78E */ bool field_0x78E;
+    /* 0x78E */ bool mbVanish; // Shrink away and delete
     /* 0x78F */ bool field_0x78F;
     /* 0x790 */ bool field_0x790;
     /* 0x791 */ bool field_0x791;
-    /* 0x792 */ bool field_0x792;
+    /* 0x792 */ bool mbSpinning; // Tumbling freely. When false the tip is aimed at the player
     /* 0x793 */ bool field_0x793;
     /* 0x794 */ STATE_MGR_DECLARE(dAcObjGirahimuKnife_c);
 
