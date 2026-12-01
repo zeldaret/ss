@@ -184,9 +184,20 @@ public:
     ActorOnRail3() : mSomePntIdx(0), mFlags(0) {}
 
     bool init(s32 pathIndex, s32 roomId, u32 flags, u16 pntIdx, bool pathSubtype);
+    /** Index of the path point closest to pos (XZ only if flag 0x2 is set). */
+    u16 getClosestPointIdx(const mVec3_c &pos) const;
+    /** Next point index in the travel direction (backwards if flag 0x40000000 is set). */
+    u16 getNextPointIdx() const;
 
     const dPath_c &getPath() const {
         return mPath;
+    }
+
+    u16 getPointIdx() const {
+        return mSomePntIdx;
+    }
+    void setPointIdx(u16 idx) {
+        mSomePntIdx = idx;
     }
 };
 

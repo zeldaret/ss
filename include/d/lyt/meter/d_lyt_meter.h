@@ -254,6 +254,16 @@ public:
         return &sInstance->mMain;
     }
 
+    void setMainField_0x13781(bool v) {
+        mMain.field_0x13781 = v;
+    }
+    bool getMainField_0x13781() const {
+        return mMain.field_0x13781;
+    }
+    void mainFn_800D5630(f32 f) {
+        mMain.fn_800D5630(f);
+    }
+
     bool itemSelectDemoRelated(s32 arg) {
         return mMain.mItemSelect.fn_800F0220(arg);
     }
