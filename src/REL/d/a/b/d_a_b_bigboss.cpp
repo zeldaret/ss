@@ -24,6 +24,9 @@
 #include "d/col/bg/d_bg_s_lin_chk.h"
 #include "d/d_stage_mgr.h"
 #include "d/lyt/meter/d_lyt_meter.h"
+#include "d/lyt/d_lyt_boss_caption.h"
+#include "d/a/obj/d_a_obj_ground_cover.h"
+#include "toBeSorted/d_flow_mgr.h"
 
 extern "C" dAcBase_c *getCurrentEventActorBasedOnGroup(s32 group);
 
@@ -1808,7 +1811,458 @@ void dAcBBigBoss_c::initializeState_AppearDemo() {
     mRefs[1].link(pObj);
     field_0x788C = 0;
 }
-void dAcBBigBoss_c::executeState_AppearDemo() {}
+extern "C" void attachSkipEvent(dAcBase_c *, s32, Event *, void *);
+extern "C" void fn_800A0550(dAcBase_c *);
+extern "C" void fn_82_1AF0(dAcNpcOim_c *, const mVec3_c &, const mAng3_c &);
+extern "C" void fn_408_18F0(dAcOgroundCover_c *, f32);
+extern "C" void fn_127_140D0(dAcBase_c *, s32);
+extern "C" void fn_800C3E60(dFlowMgr_c *);
+void dAcBBigBoss_c::executeState_AppearDemo() {
+    f32 frame = mMdl.getAnmChr2(0)->getFrame();
+    switch (field_0x788C) {
+        case 0:
+            if (EventManager::isInEvent(this, "BBossAppear")) {
+                attachSkipEvent(this, 0x67, EventManager::getSkipOnlyEvent(), nullptr);
+                dAcPy_c *link = dAcPy_c::LINK;
+                link->vt_0x2AC();
+                link->triggerMoveEventMaybe(1, 1, 0, nullptr, mAng(0), 0, 0);
+                mCamTarget.set(0.0f, 110.0f, 0.0f);
+                mCamEye.set(0.0f, 70.3125f, 500.0f);
+                mCamEye.rotY(mAng(-0x2889));
+                mCamEye += mCamTarget;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                mVec3_c linkPos(-1690.43f, 100000.0f, 1035.64f);
+                getPathGroundHeight(linkPos, &linkPos.y);
+                mAng3_c linkAng(0, cLib::targetAngleY(linkPos, mPosition), 0);
+                dAcPy_c::LINK->setPosRot(&linkPos, &linkAng, true, 0, 0);
+                mTimer = 60;
+                if (mGroundCover.get() != nullptr) {
+                    fn_408_18F0(mGroundCover.get(), 61.0f);
+                }
+                SceneflagManager::sInstance->setFlag(mRoomID, 0xCD);
+                field_0x788C = 1;
+            } else {
+                {
+                    static volatile u32 FLAGS_1 = 0x00000001;
+                    static u32 FLAGS_2 = 0x00100001;
+                    u32 f1 = FLAGS_1;
+                    u32 f2 = FLAGS_2;
+                    Event event = Event("BBossAppear", 100, f2 & ~f1, nullptr, nullptr);
+                    EventManager::alsoSetAsCurrentEvent(this, &event, nullptr);
+                }
+            }
+            break;
+        case 1:
+            if (mTimer > 30) {
+                fn_120_7B00(0);
+            }
+            if (--mTimer == 0) {
+                field_0x788C = 2;
+            }
+            break;
+        case 2:
+            if (mGroundCover.get() != nullptr) {
+                mGroundCover.get()->field_0x681 = 1;
+                mGroundCover.get()->field_0x684 = 1;
+            }
+            mTimer = 320;
+            field_0x788C = 3;
+            break;
+        case 3:
+            if (mTimer > 15) {
+                if (0x47 < mTimer && mTimer <= 0xFB) {
+                    setLightBlend(2, mTimer - 0x47);
+                }
+                if (mTimer <= 0xF6) {
+                    fn_120_7B00(1);
+                    s32 extra = 0;
+                    mPosition.set(0.0f, -12.0f, 0.0f);
+                    f32 shake = mAng(mTimer * (16384.0f + 0.1f * extra)).sin() * (1.2f + 0.1f * extra);
+                    addPolarXZ(mPosition, mAng(mRotation.y + 0x4000), shake);
+                }
+                if (dAcPy_c::LINK->vt_0x2C4()) {
+                    dAcPy_c::LINK->triggerMoveEventMaybe(1, 1, 0, nullptr, mAng(0), 0, 0);
+                }
+                if (0x47 < mTimer && mTimer < 0xC1) {
+                    mVec3_c dir(-0.984951f, 0.036072f, -0.16903f);
+                    if (mTimer > 0x50) {
+                        field_0x37AC = 10.162162f;
+                    } else {
+                        field_0x37AC *= 0.8f;
+                    }
+                    if (0x83 < mTimer && mTimer <= 0x8D) {
+                        mMdl.mMdl2.setScale((mTimer - 0x83) / 5.0f, 2.0f, (mTimer - 0x83) / 5.0f);
+                    }
+                    if (mTimer == 0x83) {
+                        field_0x382E = false;
+                        mPosition.y = 0.0f;
+                        field_0x3718 = 0.0f;
+                        field_0x371C = 0.0f;
+                        static s32 sAppearAngle = -0x2889;
+                        mRotation.y = mAngle.y = sAppearAngle;
+                        mMdl.mMdl2.setScale(2.0f, 2.0f, 2.0f);
+                        mMdl.field_0x1364 = 3;
+                    }
+                    mCamEye += dir * field_0x37AC;
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                }
+                if (--mTimer == 15) {
+                    field_0x382E = true;
+                    mMdl.fn_120_4D40(0x15, m3d::PLAY_MODE_4, 0.0f);
+                    mMdl.fn_120_6480(0x15);
+                }
+            } else {
+                if (29.0f <= frame && frame < 35.0f) {
+                    dRumble_c::start(dRumble_c::sRumblePreset7, 1);
+                    dRumble_c::start(dRumble_c::sRumblePreset7, 0x10);
+                }
+                if (29.0f <= frame && frame < 50.0f) {
+                    f32 rest = 50.0f - frame;
+                    f32 t = 1.0f;
+                    if (rest < 1.0f) {
+                        rest = 1.0f;
+                    }
+                    if (rest < 12.0f) {
+                        t = rest / 12.0f;
+                    }
+                    mCamTarget.y += 76.129036f * t;
+                    addPolarXZ(mCamEye, mAng(cLib::targetAngleY(mCamEye, mCamTarget)), 12.903226f * t);
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                } else if (50.0f <= frame && frame <= 80.0f) {
+                    f32 rest = 80.0f - frame;
+                    f32 t = 1.0f;
+                    if (rest < 1.0f) {
+                        rest = 1.0f;
+                    }
+                    if (rest < 12.0f) {
+                        t = rest / 12.0f;
+                    } else if (frame < 57.0f) {
+                        t = (frame - 49.0f) * 0.125f;
+                    }
+                    mCamTarget.y += -4.7619047f * t;
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                }
+                if (mMdl.getAnmChr2(0)->checkFrame(80.0f)) {
+                    mTimer = 30;
+                    if (mGroundCover.get() != nullptr) {
+                        mGroundCover.get()->field_0x682 = 1;
+                    }
+                    field_0x788C = 4;
+                }
+            }
+            break;
+        case 4: {
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            f32 f = mMdl.getAnmChr2(0)->getFrame();
+            if (111.0f < f && f < 178.0f) {
+                mCamTarget.y += 10.0f;
+            } else if (178.0f <= f && f <= 188.0f) {
+                mCamTarget.y += 10.0f - (f - 178.0f);
+            }
+            if (f == 215.0f) {
+                SceneflagManager::sInstance->unsetFlag(mRoomID, 0xCD);
+                field_0x3754 = mCamTarget;
+                field_0x3760 = mCamEye;
+            }
+            mVec3_c stone;
+            mMdl.getNodePos(NODE_STONEA, &stone);
+            stone.y -= 300.0f;
+            dAcPy_c::LINK->lookTowardItem(stone, 1, mAng(-0x8000), 100000.0f, 10000.0f, 10000.0f);
+            if (215.0f <= f && f < 250.0f) {
+                f32 rest = 250.0f - f;
+                if (rest < 1.0f) {
+                    rest = 1.0f;
+                }
+                f32 t = 1.0f / 23.5f;
+                if (f < 225.0f) {
+                    t = (f - 214.0f) / 10.0f / 23.5f;
+                }
+                if (rest < 15.0f) {
+                    t = rest / 15.0f / 23.5f;
+                }
+                mVec3_c eye(-1997.574f, 73.063f, 836.616f);
+                mVec3_c target(-276.302f, 1329.405f, 782.801f);
+                mCamEye += (eye - field_0x3760) * t;
+                mCamTarget += (target - field_0x3754) * t;
+            }
+            if (mMdl.getAnmChr2(0)->checkFrame(270.0f)) {
+                dAcPy_c::LINK->triggerMoveEventMaybe(0xD, 1, 1, nullptr, mAng(0), 0, 0);
+            }
+            if (f > 270.0f && dAcPy_c::LINK->vt_0x2C4()) {
+                dAcPy_c::LINK->triggerMoveEventMaybe(1, 1, 0, nullptr, mAng(0), 0, 0);
+            }
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mMdl.getAnmChr2(0)->checkFrame(363.0f)) {
+                field_0x3754 = mCamTarget;
+                field_0x3760 = mCamEye;
+                field_0x788C = 5;
+            }
+            break;
+        }
+        case 5: {
+            f32 rest = 381.0f - mMdl.getAnmChr2(0)->getFrame();
+            f32 t = 1.0f / 12.0f;
+            if (frame < 370.0f) {
+                t = (frame - 363.0f) / 6.0f / 12.0f;
+            }
+            if (rest < 6.0f) {
+                t = rest / 6.0f / 12.0f;
+            }
+            mVec3_c eye(-1433.381f, 934.49f, 460.001f);
+            mVec3_c target(-142.763f, 1958.089f, 396.97f);
+            addPolarXZ(target, mRotation.y, 220.0f);
+            mCamEye += (eye - field_0x3760) * t;
+            mCamTarget += (target - field_0x3754) * t;
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            mVec3_c stone;
+            mMdl.getNodePos(NODE_STONEA, &stone);
+            stone.y -= 300.0f;
+            dAcPy_c::LINK->lookTowardItem(stone, 1, mAng(-0x8000), 100000.0f, 10000.0f, 10000.0f);
+            if (mMdl.getAnmChr2(0)->checkFrame(381.0f)) {
+                field_0x3754 = mCamTarget;
+                field_0x3720 = mCamEye.y;
+                mTimer = 1;
+                mMtx_c m, scale, back;
+                PSMTXTrans(m, 0.98f, 0.98f, 0.0f);
+                PSMTXScale(scale, 0.93f, 0.93f, 0.0f);
+                PSMTXConcat(m, scale, m);
+                PSMTXTrans(back, -0.98f, -0.98f, 0.0f);
+                PSMTXConcat(m, back, m);
+                dStageMgr_c::GetInstance()->procfn_800192F0(0x96, m, 0x64);
+                mMdl.getNodePos(NODE_LIP02, &field_0x3784);
+                field_0x788C = 6;
+            }
+            break;
+        }
+        case 6:
+            if (mMdl.getAnmChr2(0)->checkFrame(400.0f)) {
+                dLytBossCaption_c::GetInstance()->show("BOSS_03", nullptr);
+                field_0x3832 = true;
+            }
+            frame = mMdl.getAnmChr2(0)->getFrame();
+            if (frame < 505.0f) {
+                if (--mTimer == 0) {
+                    mTimer = 5;
+                    dRumble_c::start(dRumble_c::sRumblePreset6, 1);
+                    dRumble_c::start(dRumble_c::sRumblePreset7, 0x10);
+                }
+                mVec3_c lip;
+                mMdl.getNodePos(NODE_LIP02, &lip);
+                mCamTarget = field_0x3754 + (lip - field_0x3784) * 0.4f;
+            }
+            if (mMdl.getAnmChr2(0)->checkFrame(505.0f)) {
+                dLytBossCaption_c::GetInstance()->unk_inline();
+                field_0x3754 = mCamTarget;
+                field_0x3760 = mCamEye;
+            }
+            if (frame >= 505.0f) {
+                f32 rest = 561.0f - frame;
+                if (rest < 1.0f) {
+                    rest = 1.0f;
+                }
+                f32 t = 1.0f;
+                if (frame < 515.0f) {
+                    t = (frame - 504.0f) / 10.0f;
+                }
+                if (rest < 18.0f) {
+                    t = rest / 18.0f;
+                }
+                mVec3_c eye(-2235.221f, 25.263f, 1039.881f);
+                mVec3_c target(-1340.588f, 551.485f, 847.999f);
+                mCamEye += (eye - field_0x3760) * t * 0.023255814f;
+                mCamTarget += (target - field_0x3754) * t * 0.023255814f;
+            }
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mMdl.isAnmStopped()) {
+                field_0x3714 = field_0x3718 = field_0x371C = field_0x37A8 = mPosition.y;
+                mMdl.fn_120_4D40(0, m3d::PLAY_MODE_4, 0.0f);
+                mMdl.fn_120_6480(0);
+                mTimer = 20;
+                field_0x788C = 7;
+            }
+            break;
+        case 7:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            if (mTimer == 0) {
+                setWalkAnm();
+                dAcNpcOim_c *impa = mImpa.get();
+                mTimer = 120;
+                field_0x788C = 8;
+                if (impa != nullptr) {
+                    fn_800A0550(impa);
+                    mPath2.initWithPathId(0xC, mRoomID, false);
+                    const Vec *v1 = mPath2.getPoint(1);
+                    mVec3_c p1(v1->x, v1->y, v1->z);
+                    const Vec *v0 = mPath2.getPoint(0);
+                    mVec3_c p0(v0->x, v0->y, v0->z);
+                    getPathGroundHeight(p1, &p1.y);
+                    mAng3_c ang(0, cLib::targetAngleY(p1, p0), 0);
+                    fn_82_1AF0(impa, p1, ang);
+                }
+            }
+            break;
+        case 8:
+            if (isFootDown()) {
+                setWalkAnm();
+            }
+            fn_120_9BD0(906.25f);
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            if (mTimer == 0) {
+                mTimer = 2;
+                setAnmRate(0.0f);
+                dAcNpcOim_c *impa = mImpa.get();
+                if (impa != nullptr) {
+                    mFlowMgr2.triggerEntryPoint(500, 0x1E, 0, 0);
+                    mCamTarget.set(-15.0f, 7851.0f, 5711.0f);
+                    mCamEye.set(-3.0f, 7609.0f, 4971.0f);
+                    mCamFovy = 70.0f;
+                    impa->acNpc_vt_0x120(8, 1);
+                    impa->acNpc_vt_0x124(0xB, 1);
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                    field_0x788C = 9;
+                } else {
+                    EventManager::finishEvent(this, nullptr);
+                    dScGame_c::getCamera(0)->getGameCam1()->offFlag(0x200);
+                    setAnmRate(1.0f);
+                    fn_120_1490(false);
+                    dBgS::GetInstance()->Regist(&mBgW, this);
+                    mLinkedSph[0].ClrCoSet();
+                    mStateMgr.changeState(StateID_Walk);
+                }
+            }
+            break;
+        case 9:
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            if (mTimer == 1) {
+                mPath.mRail.setPointIdx(7);
+                mPath.getPoint(6, mOldPosition);
+                mPosition = mOldPosition;
+                addPolarXZ(mPosition, mAng(cM::atan2s(mPosition.x, mPosition.z)), 100.0f);
+                mPosition.y += 1000.0f;
+                getPathGroundHeight(mPosition, &mPosition.y);
+                field_0x3668[0] = mPosition;
+                field_0x3668[1] = mPosition;
+                field_0x3714 = field_0x3718 = field_0x371C = field_0x37A8 = mPosition.y;
+                mPath.execute(800.0f, nullptr);
+                mRotation.y = mAngle.y = mTargetAngleY = cLib::targetAngleY(mPosition, mPath.mCurrentPoint);
+                mVec3_c linkPos(-2334.9534f, 100000.0f, -1765.5398f);
+                getPathGroundHeight(linkPos, &linkPos.y);
+                mAng3_c linkAng(0, cLib::targetAngleY(linkPos, mPosition), 0);
+                dAcPy_c::LINK->setPosRot(&linkPos, &linkAng, true, 0, 0);
+                dScGame_c::getCamera(0)->getGameCam1()->onFlag(0x200);
+            }
+            mFlowMgr2.checkFinished();
+            if (mFlowMgr2.fn_800C40F0()) {
+                dAcNpcOim_c *impa = mImpa.get();
+                if (impa != nullptr) {
+                    mPath2.initWithPathId(0xE, mRoomID, false);
+                    const Vec *v0 = mPath2.getPoint(0);
+                    mVec3_c p0(v0->x, v0->y, v0->z);
+                    const Vec *v1 = mPath2.getPoint(1);
+                    mVec3_c p1(v1->x, v1->y, v1->z);
+                    mAng3_c ang(0, cLib::targetAngleY(p0, p1), 0);
+                    fn_82_1AF0(impa, p0, ang);
+                    impa->acNpc_vt_0x120(1, 1);
+                    impa->acNpc_vt_0x124(1, 1);
+                }
+                mCamTarget.set(-2271.129f, 263.8f, -1717.296f);
+                mCamEye.set(-2269.68f, 294.415f, -2086.032f);
+                mCamFovy = 68.603f;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                setAnmRate(1.0f);
+                fn_120_1490(false);
+                dScGame_c::getCamera(0)->getGameCam1()->offFlag(0x200);
+                dScGame_c::getCamera(0)->fn_8019EA70(true);
+                mMdl.update();
+                EventManager::finishEvent(this, nullptr);
+                dBgS::GetInstance()->Regist(&mBgW, this);
+                mLinkedSph[0].ClrCoSet();
+                mStateMgr.changeState(StateID_Walk);
+            }
+            break;
+        case 10: {
+            dScGame_c::getCamera(0)->getGameCam1()->offFlag(0x200);
+            dScGame_c::getCamera(0)->fn_8019EA70(true);
+            mMdl.fn_120_4D40(3, m3d::PLAY_MODE_4, 0.0f);
+            mMdl.fn_120_6480(3);
+            static s32 sTilt = 0;
+            mMdl.field_0x1368 = mMdl.field_0x136A = mFootTiltR = mFootTiltL = sTilt;
+            mMdl.update();
+            mStateMgr.changeState(StateID_Walk);
+            EventManager::finishEvent(this, nullptr);
+            break;
+        }
+    }
+    if (field_0x788C > 0 && EventManager::fn_800A0B80()) {
+        if (field_0x788C >= 9) {
+            fn_800C3E60(&mFlowMgr2);
+        }
+        SceneflagManager::sInstance->unsetFlag(mRoomID, 0xCD);
+        setLightBlend(2, 1);
+        mCamTarget.set(-2271.129f, 263.8f, -1717.296f);
+        mCamEye.set(-2269.68f, 294.415f, -2086.032f);
+        mCamFovy = 68.603f;
+        dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+        dScGame_c::getCamera(0)->getGameCam1()->onFlag(0x200);
+        dAcNpcOim_c *impa = mImpa.get();
+        if (impa != nullptr) {
+            mPath2.initWithPathId(0xE, mRoomID, false);
+            const Vec *v0 = mPath2.getPoint(0);
+            mVec3_c p0(v0->x, v0->y, v0->z);
+            const Vec *v1 = mPath2.getPoint(1);
+            mVec3_c p1(v1->x, v1->y, v1->z);
+            mAng3_c ang(0, cLib::targetAngleY(p0, p1), 0);
+            fn_82_1AF0(impa, p0, ang);
+            impa->acNpc_vt_0x120(1, 1);
+            impa->acNpc_vt_0x124(1, 1);
+        }
+        mPath.mRail.setPointIdx(7);
+        mPath.getPoint(6, mOldPosition);
+        mPosition = mOldPosition;
+        addPolarXZ(mPosition, mAng(cM::atan2s(mPosition.x, mPosition.z)), 100.0f);
+        mPosition.y += 1000.0f;
+        getPathGroundHeight(mPosition, &mPosition.y);
+        field_0x3668[0] = mPosition;
+        field_0x3668[1] = mPosition;
+        field_0x3714 = field_0x3718 = field_0x371C = field_0x37A8 = mPosition.y;
+        mPath.execute(800.0f, nullptr);
+        mRotation.y = mAngle.y = mTargetAngleY = cLib::targetAngleY(mPosition, mPath.mCurrentPoint);
+        mVec3_c linkPos(-2334.9534f, 100000.0f, -1765.5398f);
+        getPathGroundHeight(linkPos, &linkPos.y);
+        mAng3_c linkAng(0, cLib::targetAngleY(linkPos, mPosition), 0);
+        dAcPy_c::LINK->setPosRot(&linkPos, &linkAng, true, 0, 0);
+        field_0x382E = true;
+        field_0x3714 = field_0x3718 = field_0x371C = field_0x37A8 = mPosition.y;
+        if (mGroundCover.get() != nullptr) {
+            mGroundCover.get()->field_0x685 = 1;
+        }
+        if (mRefs[0].get() != nullptr) {
+            fn_127_140D0(mRefs[0].get(), 0);
+        }
+        dBgS::GetInstance()->Regist(&mBgW, this);
+        mLinkedSph[0].ClrCoSet();
+        SceneflagManager::sInstance->setFlag(mRoomID, 10);
+        mMdl.field_0x1364 = 3;
+        fn_120_1490(false);
+        if (field_0x3832) {
+            dLytBossCaption_c::GetInstance()->unk_inline1();
+            field_0x3832 = false;
+        }
+        dBgS::GetInstance()->Regist(&mBgW, this);
+        mLinkedSph[0].ClrCoSet();
+        mMdl.fn_120_4D40(0, m3d::PLAY_MODE_4, 0.0f);
+        field_0x788C = 10;
+    }
+}
 void dAcBBigBoss_c::finalizeState_AppearDemo() {
     manageFlagsDyingToImprisoned();
     mCamFovy = 70.0f;
@@ -3606,7 +4060,526 @@ void dAcBBigBoss_c::initializeState_Evacuation() {
     mCps0[0].SubtractTgEffCounter();
     field_0x788C = 0;
 }
-void dAcBBigBoss_c::executeState_Evacuation() {}
+void dAcBBigBoss_c::executeState_Evacuation() {
+    switch (field_0x788C) {
+        case 0:
+            if (EventManager::isInEvent(this, "BBossEvac")) {
+                if (field_0x7890 == 8) {
+                    mMdl.fn_120_4D40(0x16, m3d::PLAY_MODE_4, 30.0f);
+                    mMdl.fn_120_6480(0x16);
+                    if (field_0x3828) {
+                        fn_120_7890(0x2B);
+                        dAcPy_c::LINK->vt_0x2AC();
+                        dAcPy_c::LINK->triggerMoveEventMaybe(0x19, 5, 0, nullptr, mAng(0), 0, 0);
+                    }
+                    mVec3_c target(0.0f, 264.44f, 351.6f);
+                    target.rotY(mAng(mRotation.y - 0xE39));
+                    mVec3_c eye = mVec3_c(-210.938f, 951.6f, 1882.81f) * 0.6f;
+                    eye.rotY(mAng(mRotation.y - 0xE39));
+                    mCamTarget = mPosition + target;
+                    mCamEye = mCamTarget + eye;
+                    field_0x370C = field_0x37B4 = field_0x37AC = 0.0f;
+                } else {
+                    mMdl.fn_120_4C30(0x10, m3d::PLAY_MODE_4, 5.0f);
+                    setAnmRate(1.0f);
+                    mMdl.fn_120_6480(0x10);
+                }
+                mCamFovy = 70.0f;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                if (field_0x7890 == 8) {
+                    field_0x383B = true;
+                    field_0x788C = 5;
+                } else {
+                    SceneflagManager::sInstance->unsetFlag(mRoomID, 0x10);
+                    mTimer = 30;
+                    mVec3_c stone;
+                    mMdl.getNodePos(NODE_STONEA, &stone);
+                    mCamTarget.set(-500.0f, 100.0f, 400.0f);
+                    mCamTarget.rotY(mAng(mMdl.getHairCallback().field_0x38 + mRotation.y));
+                    mCamTarget += stone;
+                    mCamEye = mCamTarget;
+                    addPolarXZ(mCamEye, mAng(mMdl.getHairCallback().field_0x38 + mRotation.y + 0x3D68), -500.0f);
+                    field_0x788C = 1;
+                    mCamEye.y -= 140.0f;
+                }
+            } else {
+                {
+                    static volatile u32 FLAGS_1 = 0x00000001;
+                    static u32 FLAGS_2 = 0x00100001;
+                    u32 f1 = FLAGS_1;
+                    u32 f2 = FLAGS_2;
+                    Event event = Event("BBossEvac", 100, f2 & ~f1, nullptr, nullptr);
+                    EventManager::alsoSetAsCurrentEvent(this, &event, nullptr);
+                }
+            }
+            break;
+        case 1: {
+            f32 t = mMdl.getAnmChr2(0)->getFrame() / 95.0f;
+            mRotation.x = mRotation.x - (s32)(t * mRotation.x);
+            mRotation.z = mRotation.z - (s32)(t * mRotation.z);
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mMdl.getAnmChr2(0)->checkFrame(38.0f)) {
+                mTimer = 20;
+                mCamTarget.set(0.0f, 1020.0f, 0.0f);
+                mCamTarget.rotY(mRotation.y);
+                mCamTarget += mPosition;
+                mCamEye = mCamTarget;
+                addPolarXZ(mCamEye, mAng(mRotation.y - 0xFA0), 923.44f);
+                mCamEye.y += -420.0f;
+                field_0x3754 = mCamTarget;
+                field_0x3760 = mCamEye;
+                field_0x370C = mCamTarget.y;
+                field_0x3710 = -420.0f;
+                field_0x788C = 2;
+            }
+            break;
+        }
+        case 2: {
+            f32 frame = mMdl.getAnmChr2(0)->getFrame();
+            f32 t = mMdl.getAnmChr2(0)->getFrame() / 95.0f;
+            mRotation.x = mRotation.x - (s32)(t * mRotation.x);
+            mRotation.z = mRotation.z - (s32)(t * mRotation.z);
+            if (38.0f <= frame && frame <= 95.0f && mMdl.getAnmId(0) != 0x16) {
+                f32 rest = mMdl.getAnmId(0) == 0x16 ? (f32)mTimer : 95.0f - frame;
+                if (rest < 1.0f) {
+                    rest = 1.0f;
+                }
+                mVec3_c eyeDir = mCamEye - mCamTarget;
+                mVec3_c target(0.0f, 1750.0f, 600.0f);
+                target.rotY(mRotation.y);
+                target += mPosition;
+                if (rest > 10.0f) {
+                    mCamTarget += (target - field_0x3754) * (1.0f / 52.5f);
+                } else {
+                    mCamTarget += (target - field_0x3754) * (1.0f / 52.5f) * rest * 0.1f;
+                }
+                mCamTarget.y = field_0x370C + (target.y - field_0x370C) * mAng(16384.0f * ((rest - 1.0f) / 57.0f)).cos();
+                mAng eyeAngle = cM::atan2s(eyeDir.x, eyeDir.z);
+                mVec3_c d = field_0x3760 - field_0x3754;
+                f32 dist = d.absXZ();
+                s16 dAngle = cM::atan2s(d.x, d.z);
+                s16 targetAngle = mRotation.y - 0x1360;
+                f32 eyeDist = eyeDir.absXZ();
+                if (rest > 10.0f) {
+                    dist = eyeDist + (1609.38f - dist) / 52.5f;
+                    sLib::chaseAngle(&eyeAngle.mVal, targetAngle, labs((s16)(targetAngle - dAngle)) / 52.5f);
+                } else {
+                    dist = eyeDist + rest * ((1609.38f - dist) / 52.5) / 10.0;
+                    sLib::chaseAngle(&eyeAngle.mVal, targetAngle, rest * (labs((s16)(targetAngle - dAngle)) / 52.5f) / 10.0f);
+                }
+                mCamEye = mCamTarget;
+                addPolarXZ(mCamEye, eyeAngle, dist);
+                mCamEye.y += field_0x3710 + (-945.625f - field_0x3710) * mAng(16384.0f * ((rest - 1.0f) / 57.0f)).cos();
+                HairCallback_c &hair = mMdl.getHairCallback();
+                sLib::chaseAngle(&hair.field_0x38, 0, abs(-hair.field_0x38) / (s16)rest);
+            }
+            if (mMdl.getAnmId(0) == 0x10) {
+                if (mMdl.getAnmChr2(0)->checkFrame(120.0f)) {
+                    mMdl.fn_120_4D40(0x16, m3d::PLAY_MODE_4, 30.0f);
+                    mMdl.fn_120_6480(0x16);
+                    mTimer = 20;
+                }
+                if (frame < 95.0f) {
+                    f32 rest = 95.0f - frame;
+                    if (rest < 1.0f) {
+                        rest = 1.0f;
+                    }
+                    HairCallback_c &hair = mMdl.getHairCallback();
+                    sLib::chaseAngle(&hair.field_0x38, 0, abs(-hair.field_0x38) / (s16)rest);
+                }
+            }
+            if (mMdl.getAnmId(0) == 0x16) {
+                if (mTimer == 0) {
+                    mRotation.y = mRotation.y - 0xE39;
+                    updateMatrix();
+                    mMdl.mMdl.setLocalMtx(mWorldMtx);
+                    mMdl.update();
+                    f32 f = mMdl.getAnmChr2(0)->getFrame();
+                    mVec3_c zero(0.0f, 0.0f, 0.0f);
+                    mVec3_c target(0.0f, 264.44f, 351.6f);
+                    target.rotY(mRotation.y);
+                    target = target * (1.0f - (f - 85.0f) / 456.0f) + zero * (f - 85.0f) / 456.0f;
+                    mVec3_c eye = mVec3_c(-210.938f, 951.6f, 1882.81f) * 0.6f;
+                    eye.rotY(mRotation.y);
+                    mVec3_c lip;
+                    mMdl.getNodePos(0x21, &lip);
+                    mCamTarget = lip + target;
+                    mCamEye = mCamTarget + eye;
+                    field_0x370C = field_0x37B4 = field_0x37AC = 0.0f;
+                    field_0x788C = 5;
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                } else {
+                    mTimer--;
+                    dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                }
+            } else {
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            }
+            break;
+        }
+        case 3:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mMdl.isAnmStopped()) {
+                mMdl.fn_120_4D40(0x16, m3d::PLAY_MODE_4, 30.0f);
+                mMdl.fn_120_6480(0x16);
+                if (field_0x3828) {
+                    dAcPy_c::LINK->vt_0x2AC();
+                    dAcPy_c::LINK->triggerMoveEventMaybe(0x19, 5, 0, nullptr, mAng(0), 0, 0);
+                }
+                field_0x788C = 4;
+            }
+            break;
+        case 4: {
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            f32 f = mMdl.getAnmChr2(0)->getFrame();
+            if (0.0f <= f && f <= 22.0f) {
+                mVec3_c ofs(-735.0f, 320.0f, 402.0f);
+                ofs.rotY(mRotation.y);
+                ofs *= 1.0f - f / 22.0f / 6.0f;
+                mCamEye = mCamTarget + ofs;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            } else if (46.0f < f && f < 63.0f) {
+                mVec3_c ofs(-735.0f, 320.0f, 402.0f);
+                ofs.rotY(mRotation.y);
+                field_0x3760 += ofs * field_0x37AC;
+                field_0x37AC *= 0.98f;
+                mCamEye = mCamTarget + field_0x3760;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            }
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mMdl.getAnmChr2(0)->checkFrame(46.0f)) {
+                field_0x37AC = 0.053f;
+                field_0x3760 = mCamEye - mCamTarget;
+            } else if (mMdl.getAnmChr2(0)->checkFrame(62.0f)) {
+                fn_120_9D80(80.0f, 35.0f);
+            }
+            if (mMdl.getAnmChr2(0)->checkFrame(85.0f)) {
+                mRotation.y = mRotation.y - 0xE39;
+                mVec3_c target(0.0f, 264.44f, 351.6f);
+                target.rotY(mRotation.y);
+                mVec3_c eye = mVec3_c(-210.938f, 951.6f, 1882.81f) * 0.6f;
+                eye.rotY(mRotation.y);
+                mVec3_c lip;
+                mMdl.getNodePos(0x21, &lip);
+                mCamTarget = lip + target;
+                mCamEye = mCamTarget + eye;
+                field_0x37B4 = field_0x37AC = 0.0f;
+                field_0x788C = 5;
+            }
+            break;
+        }
+        case 5: {
+            if (field_0x383B) {
+                mRotation.y = mRotation.y - 0xE39;
+                updateMatrix();
+                mMdl.mMdl.setLocalMtx(mWorldMtx);
+                mMdl.update();
+                field_0x383B = false;
+            }
+            if (field_0x3828 && mMdl.getAnmChr2(0)->checkFrame(62.0f)) {
+                fn_120_9D80(80.0f, 35.0f);
+            }
+            if (mMdl.getAnmChr2(0)->checkFrame(94.0f) && field_0x3830) {
+                dAcPy_c::LINK->vt_0x2AC();
+                dAcPy_c::LINK->triggerMoveEventMaybe(0x13, 1, 0, nullptr, mAng(0), 0, 0);
+            }
+            if (mMdl.getAnmChr2(0)->checkFrame(370.0f)) {
+                mMtx_c m, scale, back;
+                PSMTXTrans(m, 0.98f, 0.98f, 0.0f);
+                PSMTXScale(scale, 0.93f, 0.93f, 0.0f);
+                PSMTXConcat(m, scale, m);
+                PSMTXTrans(back, -0.98f, -0.98f, 0.0f);
+                PSMTXConcat(m, back, m);
+                dStageMgr_c::GetInstance()->procfn_800192F0(0x96, m, 0x64);
+            }
+            f32 f = mMdl.getAnmChr2(0)->getFrame();
+            f32 rest = mMdl.getAnmChr2(0)->getEndFrame() - f - 30.0f;
+            if (370.0f < f && f < 518.0f) {
+                dRumble_c::start(dRumble_c::sRumblePreset6, 1);
+                dRumble_c::start(dRumble_c::sRumblePreset7, 0x10);
+            }
+            if (f == 375.0f) {
+                field_0x37AC = 60.0f;
+                field_0x37B0 = -18.0f;
+                field_0x370C = 0.0f;
+            }
+            if (f > 460.0f) {
+                field_0x37AC = 0.0f;
+            }
+            if (rest > 0.0f) {
+                if (rest < 1.0f) {
+                    rest = 1.0f;
+                }
+                mVec3_c eyeDir = mCamEye - mCamTarget;
+                mAng eyeAngle = cM::atan2s(eyeDir.x, eyeDir.z);
+                f32 dist = eyeDir.absXZ() - field_0x37B4;
+                field_0x37B4 += field_0x37AC;
+                field_0x37AC *= 0.9f;
+                field_0x370C += field_0x37B0;
+                field_0x37B0 *= 0.9f;
+                f32 eyeY = eyeDir.y;
+                mVec3_c goal(-1360.0f, -901.6f, 935.0f);
+                goal.rotY(mRotation.y);
+                mVec3_c zero(0.0f, 0.0f, 0.0f);
+                mVec3_c target(0.0f, 264.44f, 351.6f);
+                target.rotY(mRotation.y);
+                target = target * (1.0f - (f - 85.0f) / 456.0f) + zero * (f - 85.0f) / 456.0f;
+                mVec3_c lip;
+                mMdl.getNodePos(0x21, &lip);
+                mCamTarget = lip + target;
+                mCamTarget.y += field_0x370C;
+                dist += field_0x37B4 + (goal.absXZ() - dist) / rest;
+                eyeY += (goal.y - eyeY) / rest;
+                sLib::addCalcAngle(&eyeAngle.mVal, cM::atan2s(goal.x, goal.z), (s16)rest, 0x4000);
+                mCamEye = mCamTarget;
+                addPolarXZ(mCamEye, eyeAngle, dist);
+                mCamEye.y += eyeY;
+                dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            }
+            if (mMdl.isAnmStopped()) {
+                field_0x37AC = 25.0f;
+                field_0x788C = 6;
+                mTimer = 60;
+            }
+            break;
+        }
+        case 6:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (mTimer == 0) {
+                if (field_0x3837) {
+                    field_0x382E = false;
+                }
+                mMdl.field_0x1364 = -2;
+                mVec3_c pos;
+                mMdl.getNodePos(4, &pos);
+                mVec3_c scale(1.0f, 1.0f, 1.0f);
+                dJEffManager_c::spawnEffect(PARTICLE_RESOURCE_ID_MAPPING_641_, pos, &mRotation, &scale, nullptr, nullptr, 0, 0);
+                dRumble_c::start(dRumble_c::sRumblePreset7, 1);
+                dRumble_c::start(dRumble_c::sRumblePreset7, 0x10);
+                mPosition = mCamTarget;
+                mTimer = 240;
+                mOldPosition = mPosition;
+                mAngle = mRotation;
+                field_0x789C = 0x71C;
+                if (field_0x3837) {
+                    field_0x37AC = 20.0f;
+                } else {
+                    field_0x37AC = 30.0f;
+                }
+                field_0x788C = 7;
+            } else {
+                mTimer--;
+            }
+            break;
+        case 7: {
+            s32 extra = 0;
+            if (mTimer > 230.0f + extra) {
+                dRumble_c::start(dRumble_c::sRumblePreset7, 1);
+                dRumble_c::start(dRumble_c::sRumblePreset7, 0x10);
+            }
+            dCamera_c *cam = dScGame_c::getCamera(0);
+            mVec3_c dir(mCamEye);
+            dir -= mCamTarget;
+            dir.normalizeRS();
+            dir *= field_0x37AC;
+            mCamEye += dir;
+            if (field_0x3837) {
+                field_0x37AC *= 0.96f;
+            } else {
+                field_0x37AC *= 0.975f;
+            }
+            if (!field_0x3837 && field_0x37AC < 1.0f) {
+                field_0x37AC = 1.0f;
+            }
+            cam->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            if (!field_0x3837 && mTimer > 0x1E && mTimer <= 0x96) {
+                setLightBlend(1, mTimer - 0x1E);
+            }
+            u16 timer = mTimer;
+            if (timer < 0x50) {
+                if (timer <= 0x14) {
+                    field_0x789C = 0xB6;
+                } else {
+                    sLib::chaseAngle(&field_0x789C, 0xB6, labs(field_0x789C) / (timer - 0x14));
+                }
+            }
+            field_0x36FA += field_0x789C;
+            mVec3_c up(0.0f, 1.0f, 0.0f);
+            up.normalizeRS();
+            mMdl.mStoneRotAxis = up;
+            mMdl.mStoneRotAngle = field_0x36FA;
+            if (field_0x3837 && mTimer <= 0x50) {
+                EventManager::finishEvent(this, nullptr);
+                mStateMgr.changeState(StateID_SwordGameEnd);
+            } else if (mTimer == 0) {
+                if (field_0x3837) {
+                    EventManager::finishEvent(this, nullptr);
+                    mStateMgr.changeState(StateID_SwordGameEnd);
+                } else {
+                    field_0x788C = 8;
+                    field_0x37A0 = 15.0f;
+                    mTimer = 59;
+                }
+            } else {
+                mTimer--;
+            }
+            break;
+        }
+        case 8: {
+            dCamera_c *cam = dScGame_c::getCamera(0);
+            mVec3_c dir(mCamEye);
+            dir -= mCamTarget;
+            dir.normalizeRS();
+            dir *= field_0x37AC;
+            mCamEye += dir;
+            field_0x37AC *= 0.975f;
+            if (field_0x37AC < 1.0f) {
+                field_0x37AC = 1.0f;
+            }
+            cam->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            field_0x37A0 += 2.0f;
+            mPosition.y += field_0x37A0;
+            field_0x36FA += field_0x789C;
+            if (--mTimer == 0) {
+                mRotation.y.set(0x2889);
+                mMdl.mStoneRotAxis = mVec3_c(0.0f, 1.0f, 0.0f);
+                mMdl.mStoneRotAngle = 0;
+                static s32 sRotReset = 0;
+                mRotation.x = mRotation.z = sRotReset;
+                mPosition.set(0.0f, 6800.0f, 0.0f);
+                mCamTarget.set(-3164.275f, 8548.183f, 1470.859f);
+                mCamEye.set(-4762.424f, 10670.972f, 2056.203f);
+                mTimer = 200;
+                mAng3_c rot(0, 0, 0);
+                mVec3_c scale(10.0f, 10.0f, 10.0f);
+                mVec3_c pos(0.0f, 0.0f, 0.0f);
+                dJEffManager_c::spawnEffect(PARTICLE_RESOURCE_ID_MAPPING_642_, pos, &rot, &scale, nullptr, nullptr, 0, 0);
+                cam->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+                field_0x788C = 9;
+                field_0x37AC = 0.0f;
+            }
+            break;
+        }
+        case 9: {
+            if (mTimer > 60) {
+                f32 k = 1.0f;
+                if (mTimer < 70.0f) {
+                    k = (mTimer - 60) / 10;
+                }
+                mPosition.y += 8.921933f * k;
+            }
+            if ((s32)mTimer < 20) {
+                mVec3_c dir(mCamEye);
+                dir -= mCamTarget;
+                f32 len = dir.mag();
+                dir.normalizeRS();
+                dir *= len - field_0x37AC;
+                len = mCamTarget.mag();
+                mCamTarget.normalizeRS();
+                s32 extra = 0;
+                mCamTarget *= len - field_0x37AC;
+                mCamEye = mCamTarget + dir;
+                field_0x37AC += 0.6f + 0.001f * extra;
+            }
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            mRotation.y = mRotation.y + 0xB6;
+            if (--mTimer == 0) {
+                field_0x37A0 = 0.0f;
+                mTimer = 60;
+                field_0x788C = 10;
+            }
+            break;
+        }
+        case 10: {
+            mVec3_c dir(mCamEye);
+            dir -= mCamTarget;
+            f32 len = dir.mag();
+            dir.normalizeRS();
+            dir *= len - field_0x37AC;
+            len = mCamTarget.mag();
+            mCamTarget.normalizeRS();
+            s32 extra = 0;
+            mCamTarget *= len - field_0x37AC;
+            mCamEye = mCamTarget + dir;
+            field_0x37AC += 0.6f + 0.001f * extra;
+            mRotation.y = mRotation.y + 0xB6;
+            field_0x37A0 -= 1.0f;
+            mPosition.y += field_0x37A0;
+            if (--mTimer == 0) {
+                mTimer = 60;
+                field_0x37A0 = 15.0f;
+                field_0x37AC = 0.5f;
+                mPosition.set(0.0f, 1247.0f, 0.0f);
+                mCamTarget.set(0.0f, mPosition.y - 500.0f, 0.0f);
+                mCamEye.set(0.0f, -500.0f, -400.0f);
+                mCamEye.rotY(mRotation.y);
+                mCamEye += mCamTarget;
+                field_0x788C = 11;
+            }
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            break;
+        }
+        case 11:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            mRotation.y = mRotation.y + 0xB6;
+            mPosition.y -= field_0x37A0;
+            mCamTarget = mPosition;
+            if (mTimer != 0) {
+                mTimer--;
+            }
+            mCamTarget.y += -500.0f + 10.0f * (60 - mTimer);
+            if (mPosition.y <= 442.0f) {
+                field_0x37A0 *= 0.892f;
+            } else {
+                field_0x37A0 += 1.0f;
+            }
+            if (mPosition.y <= 290.0f) {
+                mTimer = 60;
+                field_0x788C = 12;
+                field_0x37AC *= 0.0f;
+            }
+            break;
+        case 12:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            field_0x37A0 *= 0.892f;
+            mRotation.y = mRotation.y + 0xB6;
+            mPosition.y -= field_0x37A0;
+            mTimer--;
+            if (field_0x37A0 <= 1.0f) {
+                field_0x3822 = 0;
+                field_0x37A0 = 100.0f - mPosition.y;
+                mTimer = 180;
+                field_0x788C = 14;
+            }
+            break;
+        case 14:
+            dScGame_c::getCamera(0)->setEventCamView(mCamTarget, mCamEye, mCamFovy, 0.0f);
+            field_0x3822++;
+            mRotation.y = mRotation.y + 0xB6;
+            mPosition.y = 100.0f + field_0x37A0 * mAng(field_0x3822 * 0x222 - 0x8000).cos();
+            if (--mTimer == 0) {
+                field_0x788C = 15;
+                fn_120_1490(true);
+                fn_120_B570();
+            }
+            break;
+        case 15:
+            if (fn_120_B6D0()) {
+                SceneflagManager::sInstance->setFlag(mRoomID, 0x11);
+                SceneflagManager::sInstance->unsetFlag(mRoomID, 9);
+                StoryflagManager::sInstance->setFlag(0x450);
+                if (field_0x3830) {
+                    fn_120_D5F0(0);
+                } else {
+                    EventManager::finishEvent(this, nullptr);
+                }
+                mStateMgr.changeState(StateID_StoneWait);
+            }
+            break;
+    }
+}
 void dAcBBigBoss_c::finalizeState_Evacuation() {
     field_0x3833 = false;
     if (field_0x3837) {

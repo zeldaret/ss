@@ -332,7 +332,7 @@ private:
     /* 0x7890 */ s32 field_0x7890;
     /* 0x7894 */ s32 field_0x7894;
     /* 0x7898 */ u32 mStunStartHp; // hit points of the head when the stun started?
-    /* 0x789C */ u8 _0x789C[0x789E - 0x789C];
+    /* 0x789C */ s16 field_0x789C; // stone spin speed
     /* 0x789E */ s16 mFallAngleX;
     /* 0x78A0 */ mAng mWallCamAngle;
     /* 0x78A2 */ s16 mWallCamAngleTarget;

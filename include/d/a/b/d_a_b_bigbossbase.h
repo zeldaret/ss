@@ -361,13 +361,15 @@ bool ignoreItemAtHit(dAcObjBase_c *, cCcD_Obj *, dAcObjBase_c *pOther, cCcD_Obj 
 bool canStartPlayerRumble();
 // fn_120_1440: sets a flag on every OBJ_WIND
 void fn_120_1440();
+// fn_120_1490: clears a flag on every OBJ_WIND (only unset ones when the arg is set?)
+void fn_120_1490(bool);
 // fn_120_1530: ground height and the ground's slope (as an angle relative to rotY) under pos.
 // Always returns false.
 bool getGroundSlope(const mVec3_c &pos, const mAng &rotY, mAng3_c *pOutAng, f32 *pOutHeight);
 s16 fn_120_CC0(const mVec3_c &pos, s16 rotY);
 
 // fn_120_1080: blends a dLightEnv_c parameter towards `value` over `frames` (name is a guess)
-void setLightBlend(s16 value, u16 frames);
+void setLightBlend(s16 value, s16 frames);
 
 class dAcNpcOim_c;
 
@@ -423,6 +425,9 @@ public:
     void fn_120_9E70();
     bool fn_120_B2E0();
     bool fn_120_A510();
+    void fn_120_7B00(s32);
+    void fn_120_B570();
+    bool fn_120_B6D0();
     void fn_120_B820(s32, s32 storyflag);
     void fn_120_CFA0();
     void fn_120_D5F0(s32);
@@ -490,7 +495,7 @@ protected:
     /* 0x36E0 */ mVec3_c mLinkPos; // Link's position, recorded each frame of some states
     /* 0x36EC */ u8 _0x36EC[0x36F8 - 0x36EC];
     /* 0x36F8 */ s16 mTargetAngleY;
-    /* 0x36FA */ u8 _0x36FA[0x36FC - 0x36FA];
+    /* 0x36FA */ s16 field_0x36FA; // spin angle of the stone while it is carried away
     /* 0x36FC */ s16 field_0x36FC;
     /* 0x36FE */ s16 field_0x36FE;
     /* 0x3700 */ s16 mFootTiltL; // copied to the model's field_0x1368
@@ -504,7 +509,7 @@ protected:
     /* 0x3714 */ f32 field_0x3714;
     /* 0x3718 */ f32 field_0x3718; // ground height for the left foot? (used by the model update)
     /* 0x371C */ f32 field_0x371C; // same, right foot
-    /* 0x3720 */ u8 _0x3720[0x3724 - 0x3720];
+    /* 0x3720 */ f32 field_0x3720;
     /* 0x3724 */ u16 mTimer;
     /* 0x3726 */ s16 field_0x3726;
     /* 0x3728 */ u8 _0x3728[0x372A - 0x3728];
@@ -517,7 +522,9 @@ protected:
     /* 0x3748 */ mVec3_c mCamEye;
     /* 0x3754 */ mVec3_c field_0x3754;
     /* 0x3760 */ mVec3_c field_0x3760;
-    /* 0x376C */ u8 _0x376C[0x3792 - 0x376C];
+    /* 0x376C */ u8 _0x376C[0x3784 - 0x376C];
+    /* 0x3784 */ mVec3_c field_0x3784; // lip position when the camera follows the roar
+    /* 0x3790 */ u8 _0x3790[0x3792 - 0x3790];
     /* 0x3792 */ mAng mCamEyeAngle; // event camera: eye angle around the target
     /* 0x3794 */ u8 _0x3794[0x379C - 0x3794];
     /* 0x379C */ f32 mCamFovy;
@@ -535,7 +542,7 @@ protected:
     /* 0x37FC */ dAcRef_c<dAcOgroundCover_c> mGroundCover;
     /* 0x3808 */ dAcRef_c<dAcBase_c> mRefs[2];
     /* 0x3820 */ s16 field_0x3820;
-    /* 0x3822 */ u8 _0x3822[0x3824 - 0x3822];
+    /* 0x3822 */ s16 field_0x3822;
     /* 0x3824 */ s16 field_0x3824; // counts down to 0
     /* 0x3826 */ u8 _0x3826[0x3827 - 0x3826];
     /* 0x3827 */ u8 field_0x3827;
