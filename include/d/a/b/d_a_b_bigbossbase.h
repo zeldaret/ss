@@ -422,6 +422,7 @@ public:
     void fn_120_9D80(f32, f32);
     void fn_120_9E70();
     bool fn_120_B2E0();
+    bool fn_120_A510();
     void fn_120_B820(s32, s32 storyflag);
     void fn_120_CFA0();
     void fn_120_D5F0(s32);
@@ -494,8 +495,8 @@ protected:
     /* 0x36FE */ s16 field_0x36FE;
     /* 0x3700 */ s16 mFootTiltL; // copied to the model's field_0x1368
     /* 0x3702 */ s16 mFootTiltR; // copied to the model's field_0x136A
-    /* 0x3704 */ s16 field_0x3704;
-    /* 0x3706 */ u8 _0x3706[0x3708 - 0x3706];
+    /* 0x3704 */ mAng field_0x3704;
+    /* 0x3706 */ s16 mStunAngleX; // pitch the stunned boss lies at
     /* 0x3708 */ s16 field_0x3708;
     /* 0x370A */ s16 field_0x370A;
     /* 0x370C */ f32 field_0x370C;
@@ -509,7 +510,7 @@ protected:
     /* 0x3728 */ u8 _0x3728[0x372A - 0x3728];
     /* 0x372A */ u16 field_0x372A;
     /* 0x372C */ s16 mTurnStep;
-    /* 0x372E */ u8 _0x372E[0x3730 - 0x372E];
+    /* 0x372E */ s16 field_0x372E;
     /* 0x3730 */ s16 field_0x3730; // > 0 while some toes are still intact?
     /* 0x3732 */ u8 _0x3732[0x373C - 0x3732];
     /* 0x373C */ mVec3_c mCamTarget; // event camera
@@ -517,7 +518,7 @@ protected:
     /* 0x3754 */ mVec3_c field_0x3754;
     /* 0x3760 */ mVec3_c field_0x3760;
     /* 0x376C */ u8 _0x376C[0x3792 - 0x376C];
-    /* 0x3792 */ s16 field_0x3792;
+    /* 0x3792 */ mAng mCamEyeAngle; // event camera: eye angle around the target
     /* 0x3794 */ u8 _0x3794[0x379C - 0x3794];
     /* 0x379C */ f32 mCamFovy;
     /* 0x37A0 */ f32 field_0x37A0;
@@ -556,7 +557,8 @@ protected:
     /* 0x383A */ u8 _0x383A[0x383B - 0x383A];
     /* 0x383B */ u8 field_0x383B;
     /* 0x383C */ u8 field_0x383C;
-    /* 0x383D */ u8 _0x383D[0x3840 - 0x383D];
+    /* 0x383D */ u8 field_0x383D;
+    /* 0x383E */ u8 _0x383E[0x3840 - 0x383E];
     /* 0x3840 */ dFlowMgr_c mFlowMgr;
 };
 

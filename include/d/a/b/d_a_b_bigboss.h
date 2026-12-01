@@ -326,13 +326,16 @@ private:
 
     /* 0x7814 */ f32 field_0x7814[4][3]; // four vectors, not constructed in the ctor
     /* 0x7844 */ f32 field_0x7844[4][3];
-    /* 0x7874 */ u8 _0x7874[0x788C - 0x7874];
+    /* 0x7874 */ mVec3_c field_0x7874;
+    /* 0x7880 */ mVec3_c field_0x7880; // camera eye after sliding off a wall
     /* 0x788C */ s32 field_0x788C;
     /* 0x7890 */ s32 field_0x7890;
     /* 0x7894 */ s32 field_0x7894;
-    /* 0x7898 */ u8 _0x7898[0x789E - 0x7898];
+    /* 0x7898 */ u32 mStunStartHp; // hit points of the head when the stun started?
+    /* 0x789C */ u8 _0x789C[0x789E - 0x789C];
     /* 0x789E */ s16 mFallAngleX;
-    /* 0x78A0 */ u8 _0x78A0[0x78A4 - 0x78A0];
+    /* 0x78A0 */ mAng mWallCamAngle;
+    /* 0x78A2 */ s16 mWallCamAngleTarget;
     /* 0x78A4 */ s16 field_0x78A4;
     /* 0x78A6 */ s16 mStunTimer;
     /* 0x78A8 */ u8 _0x78A8[0x78AA - 0x78A8];
@@ -340,7 +343,9 @@ private:
     /* 0x78AC */ s16 mToeRecoverDelay[8];
     /* 0x78BC */ s8 mTurnDir;
     /* 0x78BD */ u8 field_0x78BD;
-    /* 0x78BE */ u8 _0x78BE[0x78C4 - 0x78BE];
+    /* 0x78BE */ u8 _0x78BE[0x78C1 - 0x78BE];
+    /* 0x78C1 */ u8 mCamHitWall;
+    /* 0x78C2 */ u8 _0x78C2[0x78C4 - 0x78C2];
     /* 0x78C4 */ dFlowMgr_c mFlowMgr2;
 };
 
