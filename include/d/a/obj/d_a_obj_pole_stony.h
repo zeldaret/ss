@@ -20,7 +20,6 @@ public:
     int draw();
     bool createHeap();
     void fn_307_180();
-    dAcOPoleStony_c* fn_307_70(dAcOPoleStony_c* param_1, int param_2);
 
 private:
     
