@@ -115,7 +115,7 @@ private:
     void calcHeadPitch(bool);                               // The up-down angle
     void resetHeadRotation(bool);
 
-    bool fn_177_7040(u32, f32);
+    bool moveToTarget(u32, f32);
 
     bool isScary();
     bool shouldBeScared();
@@ -125,14 +125,14 @@ private:
 
     /** false -> compares to camera
      *   true -> compares to player */
-    bool fn_177_7650(bool comparePlayer) const;
+    bool isOffScreenAndFar(bool comparePlayer) const;
 
-    void fn_177_77C0();
+    void initCircleAroundPlayer();
 
     // Set Scary Face
     void applyScaryMat();
 
-    void fn_177_79D0(bool);
+    void setHomeBesideOwner(bool);
 
     bool isUnderWater();
     void nightSleepDemoImpl();
@@ -140,10 +140,10 @@ private:
     void checkSlope(bool);
     void spawnGroundEffect();
     bool fn_177_86C0();
-    bool fn_177_8980(f32);
+    bool isLedgeAhead(f32);
     bool fn_177_8AC0();
-    bool fn_177_8C20(mAng);
-    bool fn_177_8F90();
+    bool isPathBlocked(mAng);
+    bool updateFollow();
     bool isPlayerInNightRange(f32 range);
 
 private:
@@ -165,25 +165,25 @@ private:
     /* 0xA38 */ dAcRef_c<dAcBomb_c> mNearbyBombRef;
 
     /* 0xA44 */ mVec3_c mTargetPosition;
-    /* 0xA50 */ mVec3_c field_0xA50;
+    /* 0xA50 */ mVec3_c mLookAtPos;
 
     /* 0xA5C */ dWaterEffect_c mWaterEffect;
 
-    /* 0xAA4 */ mVec3_c field_0xAA4;
-    /* 0xAB0 */ mVec3_c field_0xAB0;
-    /* 0xABC */ mVec3_c field_0xABC;
-    /* 0xAC8 */ mVec3_c field_0xAC8;
-    /* 0xAD4 */ mVec3_c field_0xAD4;
-    /* 0xAE0 */ mVec3_c field_0xAE0;
+    /* 0xAA4 */ mVec3_c mPrevPos;
+    /* 0xAB0 */ mVec3_c mDemoCamEye;
+    /* 0xABC */ mVec3_c mDemoCamCenter;
+    /* 0xAC8 */ mVec3_c mDemoCamEyeStart;
+    /* 0xAD4 */ mVec3_c mDemoCamCenterStart;
+    /* 0xAE0 */ mVec3_c mDemoCamEyeTarget;
     /* 0xAEC */ mVec3_c field_0xAEC;
-    /* 0xAF8 */ mVec3_c field_0xAF8;
+    /* 0xAF8 */ mVec3_c mWallPushVel;
 
     /* 0xB04 */ f32 field_0xB04;
     /* 0xB08 */ f32 mPatrolAreaSize;
     /* 0xB0C */ f32 mWaterHeight;
     /* 0xB10 */ f32 mScaleF;
     /* 0xB14 */ s32 mSomeCounter;
-    /* 0xB18 */ u32 mSomeCounter2;
+    /* 0xB18 */ u32 mBlockedCounter;
     /* 0xB1C */ u8 _B1C[0xB1E - 0xB1C];
     /* 0xB1E */ mAng3_c mSlope;
     /* 0xB24 */ s16 mSlopeXTarget;
@@ -191,21 +191,21 @@ private:
     /* 0xB26 */ u32 mSlopeCheckCounter;
     /* 0xB2C */ s32 mHarpCounter;
     /* 0xB30 */ mAng mHeadTiltTarget;
-    /* 0xB32 */ mAng field_0xB32;
-    /* 0xB34 */ mAng field_0xB34;
+    /* 0xB32 */ mAng mCircleAngle;
+    /* 0xB34 */ mAng mCircleAngleStep;
     /* 0xB38 */ f32 mYPosition;
     /* 0xB3C */ f32 mSinkDepth;
     /* 0xB40 */ f32 mScaleFTarget;
-    /* 0xB44 */ u16 field_0xB44;
+    /* 0xB44 */ u16 mWanderTimer;
     /* 0xB46 */ u16 field_0xB46;
     /* 0xB48 */ u16 mAnimTimer;
     /* 0xB4A */ u16 mWinkTimer;
     /* 0xB4C */ u16 mHeadTiltTimer;
     /* 0xB4E */ u16 mAnimSafeTimer;
-    /* 0xB50 */ u16 field_0xB50;
-    /* 0xB52 */ u16 field_0xB52;
+    /* 0xB50 */ u16 mFollowCooldown;
+    /* 0xB52 */ u16 mDamageFlashTimer;
     /* 0xB54 */ u16 mScaleFTimer;
-    /* 0xB56 */ u16 field_0xB56;
+    /* 0xB56 */ u16 mLookAtBeetleTimer;
     /* 0xB58 */ u16 mNoGroundCounter;
     /* 0xB5A */ u16 mSwimPosYCounter;
     /* 0xB5C */ u16 mFlySpeedCounter;
@@ -216,16 +216,16 @@ private:
     /* 0xB63 */ u8 mNightSleepDemoStep;
     /* 0xB64 */ u8 field_0xB64;
     /* 0xB65 */ u8 mAnmStep;
-    /* 0xB66 */ bool field_0xB66;
-    /* 0xB67 */ u8 field_0xB67;
+    /* 0xB66 */ bool mIsStanding;
+    /* 0xB67 */ u8 mPlayCryWalk;
     /* 0xB68 */ u8 field_0xB68;
-    /* 0xB69 */ u8 field_0xB69;
+    /* 0xB69 */ u8 mIsCircling;
     /* 0xB6A */ u8 field_0xB6A;
     /* 0xB6B */ bool field_0xB6B;
     /* 0xB6C */ u8 field_0xB6C;
     /* 0xB6D */ u8 field_0xB6D;
     /* 0xB6E */ u8 field_0xB6E;
-    /* 0xB6F */ u8 field_0xB6F;
+    /* 0xB6F */ u8 mInWaterCurrent;
 };
 
 #endif

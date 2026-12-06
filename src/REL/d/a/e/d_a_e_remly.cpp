@@ -203,9 +203,9 @@ int dAcEremly_c::actorCreate() {
     mWaterEffect.init(this, 100.f, mScale.x * 0.7f, 0.f);
     mWaterEffect.setIsSmall(true);
 
-    field_0xA50.x = mPosition.x;
-    field_0xA50.y = mPosition.y;
-    field_0xA50.z = mPosition.z;
+    mLookAtPos.x = mPosition.x;
+    mLookAtPos.y = mPosition.y;
+    mLookAtPos.z = mPosition.z;
     mAcchCir.SetWall(mScaleF * 10.f, mScaleF * 60.f);
 
     mAcch.SetRoofCrrHeight(100.f + _weird_zero);
@@ -261,7 +261,7 @@ int dAcEremly_c::actorPostCreate() {
 
             mAcch.ClrRoofNone();
             if (isHorwellRemlitQuestComplete()) {
-                fn_177_79D0(false);
+                setHomeBesideOwner(false);
 
                 mRotation.y = mAngle.y = cLib::targetAngleY(mPosition, mStartingPos);
 
@@ -303,7 +303,7 @@ int dAcEremly_c::actorExecute() {
         if (mMdl.getAnm().isStop()) {
             mMdl.setAnm("RemlyWaitStand", m3d::PLAY_MODE_4, 4.f);
             mAnimation = ANM_WaitStand;
-            field_0xB66 = true;
+            mIsStanding = true;
             mAnimTimer = 48.f + cM::rndF(48.f);
             field_0xB6A = 1;
             changeState(StateID_Wait);
@@ -325,7 +325,7 @@ int dAcEremly_c::actorExecute() {
     }
 
     if (isState(StateID_EscapeDash) || isState(StateID_Water) || isState(StateID_Scared)) {
-        if (fn_177_7650(false)) {
+        if (isOffScreenAndFar(false)) {
             if (isScary()) {
                 deleteRequest();
                 return SUCCEEDED;
@@ -368,7 +368,7 @@ int dAcEremly_c::actorExecute() {
             // fallthrough
             default: {
                 if (damageTypeMaybe != 0) {
-                    field_0xB52 = 8;
+                    mDamageFlashTimer = 8;
                     mAnimSafeTimer = 8;
                     dJEffManager_c::spawnHitMarkEffect(6, mSph, nullptr, true);
 
@@ -405,12 +405,12 @@ int dAcEremly_c::actorExecute() {
     }
 
     if (!isState(StateID_Hold)) {
-        field_0xAA4.set(mPosition);
+        mPrevPos.set(mPosition);
         calcVelocity();
         mPosition += mVelocity;
         mPosition += mStts.GetCcMove();
-        mPosition += field_0xAF8;
-        field_0xAF8 *= 0.7f;
+        mPosition += mWallPushVel;
+        mWallPushVel *= 0.7f;
     }
 
     if (isScary()) {
@@ -449,7 +449,7 @@ int dAcEremly_c::actorExecute() {
 
     if (!isState(StateID_Fly) && !isState(StateID_Hold) && !isState(StateID_BirthWait) && !isState(StateID_Water)) {
         if (!mAcch.ChkGndHit()) {
-            if (fn_177_8980(100.f) && mNoGroundCounter == 0) {
+            if (isLedgeAhead(100.f) && mNoGroundCounter == 0) {
                 mNoGroundCounter = 1;
             }
             if (mNoGroundCounter != 0) {
@@ -549,8 +549,8 @@ int dAcEremly_c::actorExecute() {
         fn_80030c20(3, 600.f, radius, -400.f, 400.f);
     }
 
-    sLib::calcTimer(&field_0xB52);
-    fn_80030400(mMdl.getModel(), 100, false, field_0xB52);
+    sLib::calcTimer(&mDamageFlashTimer);
+    fn_80030400(mMdl.getModel(), 100, false, mDamageFlashTimer);
     return SUCCEEDED;
 }
 
@@ -589,7 +589,7 @@ void dAcEremly_c::initializeState_Wait() {
 
     checkSlope(true);
 
-    if (field_0xB66 || field_0xB6A) {
+    if (mIsStanding || field_0xB6A) {
         mMdl.setAnm("RemlyWaitStand", m3d::PLAY_MODE_4, 4.f);
         mAnimation = ANM_WaitStand;
 
@@ -598,7 +598,7 @@ void dAcEremly_c::initializeState_Wait() {
         mMdl.setAnm("RemlyWaitSit", m3d::PLAY_MODE_4, 10.f);
         mAnimation = ANM_WaitSit;
 
-        field_0xB44 = cM::rndF(128.f) + 128.f;
+        mWanderTimer = cM::rndF(128.f) + 128.f;
     }
 }
 void dAcEremly_c::executeState_Wait() {
@@ -635,7 +635,7 @@ void dAcEremly_c::executeState_Wait() {
             } else {
                 calcHeadRotation(false, 0);
                 mAnimTimer = 48.f + cM::rndF(48.f);
-                field_0xB44 = 128;
+                mWanderTimer = 128;
                 if (isWithinPlayerRadius(250.f)) {
                     changeState(StateID_Scared);
                 }
@@ -644,7 +644,7 @@ void dAcEremly_c::executeState_Wait() {
             changeState(StateID_Escape);
             field_0xB6A = 1;
             mAnimTimer = 20;
-            field_0xB44 = 128;
+            mWanderTimer = 128;
         } else if (isWithinPlayerRadius(250.f)) {
             changeState(StateID_Scared);
         }
@@ -653,15 +653,15 @@ void dAcEremly_c::executeState_Wait() {
 
     field_0xB6E = 0;
     calcHeadRotation(false, 0);
-    if (field_0xB56 != 0 || fn_177_8F90()) {
+    if (mLookAtBeetleTimer != 0 || updateFollow()) {
         return;
     }
 
-    if (0 == sLib::calcTimer(&mAnimTimer) && field_0xB66) {
-        field_0xB66 = false;
+    if (0 == sLib::calcTimer(&mAnimTimer) && mIsStanding) {
+        mIsStanding = false;
         field_0xB6A = 0;
         field_0xB6E = 0;
-        field_0xB44 = 128.f + cM::rndF(128.f);
+        mWanderTimer = 128.f + cM::rndF(128.f);
 
         changeState(StateID_Wait);
         return;
@@ -670,7 +670,7 @@ void dAcEremly_c::executeState_Wait() {
     if (mIsHorwellsPet == 1) {
         return;
     }
-    if (sLib::calcTimer(&field_0xB44)) {
+    if (sLib::calcTimer(&mWanderTimer)) {
         return;
     }
 
@@ -683,10 +683,10 @@ void dAcEremly_c::executeState_Wait() {
         }
     }
 
-    if (field_0xB50 == 0 && !coPlayer && !fn_177_8C20(getXZAngleToPlayer())) {
+    if (mFollowCooldown == 0 && !coPlayer && !isPathBlocked(getXZAngleToPlayer())) {
         if (mAng::absDiff2(getXZAngleToPlayer(), mAng(pPlayer->mRotation.y + 0x8000)) > 0x2000) {
-            field_0xB69 = 1;
-            field_0xB67 = 0;
+            mIsCircling = 1;
+            mPlayCryWalk = 0;
 
             changeState(StateID_Walk);
             return;
@@ -697,12 +697,12 @@ void dAcEremly_c::executeState_Wait() {
         mMdl.setAnm("RemlyWaitSitCry", m3d::PLAY_MODE_4, 10.f);
         mAnimation = ANM_WaitSitCry;
     }
-    field_0xB44 = 128.f + cM::rndF(128.f);
+    mWanderTimer = 128.f + cM::rndF(128.f);
 }
 void dAcEremly_c::finalizeState_Wait() {}
 
 void dAcEremly_c::initializeState_Walk() {
-    if (field_0xB67 != 0 && field_0xB6A == 0) {
+    if (mPlayCryWalk != 0 && field_0xB6A == 0) {
         mMdl.setAnm("RemlyCryWalk", m3d::PLAY_MODE_4, 10.f);
         mAnimation = ANM_CryWalk;
     } else {
@@ -710,14 +710,14 @@ void dAcEremly_c::initializeState_Walk() {
         mAnimation = ANM_RemlyWalk;
     }
 
-    field_0xB32 = 0;
-    field_0xB34 = 0;
+    mCircleAngle = 0;
+    mCircleAngleStep = 0;
 
-    if (field_0xB69 != 0) {
-        fn_177_77C0();
+    if (mIsCircling != 0) {
+        initCircleAroundPlayer();
     }
     mSomeCounter = 0;
-    field_0xB66 = true;
+    mIsStanding = true;
 }
 void dAcEremly_c::executeState_Walk() {
     s32 _weird_zero = 0;
@@ -738,16 +738,16 @@ void dAcEremly_c::executeState_Walk() {
         return;
     }
 
-    if (field_0xB69 != 0) {
+    if (mIsCircling != 0) {
         mMtx_c m;
-        m.YrotS(field_0xB32);
+        m.YrotS(mCircleAngle);
         mVec3_c in(0.f, 0.f, 180.f), out;
         m.multVec(in, out);
         out += pPlayer->mPosition;
         mTargetPosition.set(out);
 
-        if (fn_177_7040(2, 0.8f)) {
-            field_0xB32 += field_0xB34;
+        if (moveToTarget(2, 0.8f)) {
+            mCircleAngle += mCircleAngleStep;
         }
         if (mSph.ChkCoHit()) {
             b0 = true;
@@ -761,23 +761,23 @@ void dAcEremly_c::executeState_Walk() {
         if (b0 ||
             mAng::absDiff2<mAng>(getXZAngleToPlayer(), pPlayer->mRotation.y + 0x8000) <
                 mAng(1024.f + cM::rndF(1024.f)) ||
-            fn_177_8C20(mRotation.y)) {
-            field_0xB69 = 0;
+            isPathBlocked(mRotation.y)) {
+            mIsCircling = 0;
             changeState(StateID_Wait);
             return;
         }
-    } else if (field_0xB6A == 0 && !fn_177_8C20(mRotation.y)) {
+    } else if (field_0xB6A == 0 && !isPathBlocked(mRotation.y)) {
         calcHeadRotation(false, 0);
 
         if (isHorwellRemlitQuestComplete()) {
             mTargetPosition.set(mHorwellRef.get()->mPosition);
-            fn_177_7040(2, 0.8f);
+            moveToTarget(2, 0.8f);
         } else {
-            fn_177_7040(0, 0.8f);
+            moveToTarget(0, 0.8f);
         }
     } else {
         sLib::addCalcScaled(&mSpeed, 0.7f, 3.f + _weird_zero);
-        fn_177_7040(0, 0.f);
+        moveToTarget(0, 0.f);
         if (mAng::absDiff2<mAng>(getXZAngleToPlayer(), mRotation.y) < 0x400 && !calcHeadRotation(false, -1000)) {
             changeState(StateID_Wait);
             mMdl.setAnm("RemlyWaitSitCry", m3d::PLAY_MODE_4, 4.f);
@@ -787,12 +787,12 @@ void dAcEremly_c::executeState_Walk() {
     }
 
     if (mAnimation == ANM_CryWalk && mMdl.getAnm().isStop()) {
-        field_0xB67 = 0;
+        mPlayCryWalk = 0;
         mMdl.setAnm("RemlyWalk", m3d::PLAY_MODE_4, 2.f);
         mAnimation = ANM_RemlyWalk;
     }
 
-    if (fn_177_8F90()) {
+    if (updateFollow()) {
         return;
     }
 }
@@ -802,7 +802,7 @@ void dAcEremly_c::initializeState_Run() {
     mMdl.setAnm("RemlyRun", m3d::PLAY_MODE_4, 2.f);
     mAnimation = ANM_Run;
     mMdl.setRate(1.5f);
-    field_0xB66 = true;
+    mIsStanding = true;
 }
 void dAcEremly_c::executeState_Run() {
     resetHeadRotation(true);
@@ -821,11 +821,11 @@ void dAcEremly_c::executeState_Run() {
     }
     if (isHorwellRemlitQuestComplete()) {
         mTargetPosition.set(mHorwellRef.get()->mPosition);
-        fn_177_7040(2, 5.f);
+        moveToTarget(2, 5.f);
     } else {
-        fn_177_7040(0, 5.f);
+        moveToTarget(0, 5.f);
     }
-    if (fn_177_8F90()) {
+    if (updateFollow()) {
         return;
     }
 }
@@ -837,28 +837,28 @@ void dAcEremly_c::initializeState_Escape() {
     mMdl.setAnm("RemlyRun", m3d::PLAY_MODE_4, 4.f);
     mAnimation = ANM_Run;
     mMdl.setRate(2.f);
-    field_0xB66 = true;
+    mIsStanding = true;
     field_0xB6A = 0;
-    field_0xB69 = 0;
+    mIsCircling = 0;
     mAnimTimer = 0;
-    mSomeCounter2 = 0;
+    mBlockedCounter = 0;
 }
 void dAcEremly_c::executeState_Escape() {
     s32 _weird_zero = 0;
 
     resetHeadRotation(false);
     if (0 == sLib::calcTimer(&mAnimTimer)) {
-        fn_177_7040(1, 20.f);
+        moveToTarget(1, 20.f);
     } else {
         sLib::addCalcScaledDiff(&mSpeed, 20.f, 0.7f, 3.f);
     }
 
-    if (fn_177_8C20(mRotation.y) || fn_177_8980(140.f)) {
+    if (isPathBlocked(mRotation.y) || isLedgeAhead(140.f)) {
         field_0xB6E = 1;
         if (field_0xB64 == 0) {
             changeState(StateID_Scared);
         } else {
-            field_0xB69 = 0;
+            mIsCircling = 0;
             changeState(StateID_Walk);
         }
         return;
@@ -868,7 +868,7 @@ void dAcEremly_c::executeState_Escape() {
         f32 f = (_weird_zero + 400.f);
         field_0xB6C = 1;
         if (!isWithinTargetRadius(600.f + f) && !mNearbyBombRef.isLinked()) {
-            field_0xB69 = 0;
+            mIsCircling = 0;
             changeState(StateID_Walk);
         }
     }
@@ -879,10 +879,10 @@ void dAcEremly_c::initializeState_EscapeDash() {
     mMdl.setAnm("RemlyRun", m3d::PLAY_MODE_4, 4.f);
     mAnimation = ANM_Run;
     mMdl.setRate(2.f);
-    field_0xB66 = true;
+    mIsStanding = true;
     field_0xB6A = 0;
     field_0xB6B = false;
-    mSomeCounter2 = 0;
+    mBlockedCounter = 0;
 }
 void dAcEremly_c::executeState_EscapeDash() {
     resetHeadRotation(false);
@@ -902,9 +902,9 @@ void dAcEremly_c::executeState_EscapeDash() {
         mVec3_c v;
         sLib::addCalcScaledDiff(&mSpeed, (v = mPosition, 30.f), 0.7f, 3.f);
 
-        if (fn_177_8C20(mRotation.y)) {
+        if (isPathBlocked(mRotation.y)) {
             changeState(StateID_Scared);
-        } else if (fn_177_8980(200.f)) {
+        } else if (isLedgeAhead(200.f)) {
             changeState(StateID_Scared);
         }
     }
@@ -928,7 +928,7 @@ void dAcEremly_c::executeState_Wind() {
     resetHeadRotation(false);
     sLib::addCalcScaled(&mSpeed, 0.7f, 5.f);
     if (mAnimation == ANM_Wind) {
-        fn_177_7040(0, 0.f);
+        moveToTarget(0, 0.f);
         sLib::addCalcAngle(mRotation.y.ref(), mAngle.y, 2, 0x800);
     }
 
@@ -942,7 +942,7 @@ void dAcEremly_c::executeState_Wind() {
     }
 
     if (!isScary()) {
-        field_0xB66 = true;
+        mIsStanding = true;
         changeState(StateID_Wait);
 
         mMdl.setAnm("RemlyWaitStand", m3d::PLAY_MODE_4, 10.f);
@@ -970,7 +970,7 @@ void dAcEremly_c::initializeState_Hold() {
 
     field_0xB6A = 0;
     field_0xB6C = 0;
-    field_0xB56 = 0;
+    mLookAtBeetleTimer = 0;
     field_0xB6E = 0;
 
     mStts.SetRank(5);
@@ -1044,7 +1044,7 @@ void dAcEremly_c::finalizeState_Hold() {}
 void dAcEremly_c::initializeState_Jump() {
     mSomeCounter = 0;
     unsetActorProperty(AC_PROP_0x1);
-    field_0xB50 = 90;
+    mFollowCooldown = 90;
     mMdl.setAnm("RemlyHoldJumpStart", m3d::PLAY_MODE_4, 0.f);
     mAnimation = ANM_HoldJumpStart;
     mAnimSafeTimer = 90;
@@ -1053,7 +1053,7 @@ void dAcEremly_c::executeState_Jump() {
     s32 _weird_zero = 0;
 
     mAnimSafeTimer = 90;
-    if (mAnimation == ANM_HoldJumpStart && !fn_177_8980(100.f) && (mAcch.ChkGndHit() || mVelocity.y < 0.f)) {
+    if (mAnimation == ANM_HoldJumpStart && !isLedgeAhead(100.f) && (mAcch.ChkGndHit() || mVelocity.y < 0.f)) {
         mMdl.setAnm("RemlyHoldJumpEnd", m3d::PLAY_MODE_4, 0.f + _weird_zero);
         mAnimation = ANM_HoldJumpEnd;
         return;
@@ -1094,7 +1094,7 @@ void dAcEremly_c::initializeState_Fly() {
     mMdl.setAnm("RemlyFly", m3d::PLAY_MODE_4, 4.f);
     mAnimation = ANM_Fly;
     mMdl.setRate(1.3f);
-    field_0xB66 = true;
+    mIsStanding = true;
     field_0xB6A = 0;
     mSomeCounter = 0;
     field_0xB68 = 0;
@@ -1149,7 +1149,7 @@ void dAcEremly_c::executeState_Fly() {
 
         getXZCirclePoint(v, a, -10.f + _weird_zero);
 
-        field_0xAF8.set(v);
+        mWallPushVel.set(v);
     }
 
     mAng toStartingPosAngle = cLib::targetAngleY(mPosition, mStartingPos);
@@ -1167,7 +1167,7 @@ void dAcEremly_c::executeState_Fly() {
             }
         } break;
         case 1: {
-            if (mSomeCounter < 120 && fn_177_7650(false)) {
+            if (mSomeCounter < 120 && isOffScreenAndFar(false)) {
                 changeState(StateID_BirthWait);
                 return;
             }
@@ -1192,7 +1192,7 @@ void dAcEremly_c::executeState_Fly() {
 
                 if (mAcch.ChkWallHit(nullptr)) {
                     sLib::addCalcScaledDiff(&mVelocity.y, 8.f, 0.7f, 2.f);
-                    if (std::abs(mPosition.y - field_0xAA4.y) < 4.f) {
+                    if (std::abs(mPosition.y - mPrevPos.y) < 4.f) {
                         mSomeCounter++;
                     }
                 } else {
@@ -1206,7 +1206,7 @@ void dAcEremly_c::executeState_Fly() {
 
                 targetSpeed = 0.f;
 
-                if (mSomeCounter >= 120 && fn_177_8980(100.f) && !d3d::isOnScreen(mPosition)) {
+                if (mSomeCounter >= 120 && isLedgeAhead(100.f) && !d3d::isOnScreen(mPosition)) {
                     changeState(StateID_BirthWait);
                     return;
                 }
@@ -1325,7 +1325,7 @@ void dAcEremly_c::executeState_Sleep() {
         if (mMdl.getAnm().isStop()) {
             changeState(StateID_Wait);
         }
-    } else if (fn_177_86C0() || fn_177_8F90() || mSph.ChkCoHit()) {
+    } else if (fn_177_86C0() || updateFollow() || mSph.ChkCoHit()) {
         if (mAnimation != ANM_WakeUp) {
             mMdl.setAnm("RemlyWakeUp", m3d::PLAY_MODE_4, 4.f);
             mAnimation = ANM_WakeUp;
@@ -1337,7 +1337,7 @@ void dAcEremly_c::finalizeState_Sleep() {}
 void dAcEremly_c::initializeState_Scared() {
     mMdl.setAnm("RemlyScared", m3d::PLAY_MODE_4, 4.f);
     mAnimation = ANM_Scared;
-    field_0xB66 = true;
+    mIsStanding = true;
     mSpeed = 0.f;
     mSomeCounter = 0;
     mStts.SetRank(11);
@@ -1354,7 +1354,7 @@ void dAcEremly_c::executeState_Scared() {
         sLib::addCalcAngle(mMdlCallback.mHeadRotation.z.ref(), 8000, 20, 0x100);
         if (mSomeCounter > 80 && !shouldBeScared()) {
             field_0xB68 = 0;
-            field_0xB66 = true;
+            mIsStanding = true;
             changeState(StateID_Wait);
         }
     }
@@ -1470,8 +1470,8 @@ void dAcEremly_c::initializeState_Water() {
     field_0xB6E = 0;
     field_0xB6A = 0;
     startSound(SE_ERemly_DIVE_WATER);
-    field_0xB6F = 0;
-    field_0xB66 = true;
+    mInWaterCurrent = 0;
+    mIsStanding = true;
 }
 void dAcEremly_c::executeState_Water() {
     s32 _weird_zero = 0;
@@ -1485,8 +1485,8 @@ void dAcEremly_c::executeState_Water() {
         if (dTgStream_c::getForce(pos, out)) {
             mAngle.y = out.atan2sX_Z();
             sLib::addCalcScaledDiff(&mSpeed, out.absXZ(), 0.2f, 0.2f);
-            field_0xB6F = 1;
-        } else if (field_0xB6F) {
+            mInWaterCurrent = 1;
+        } else if (mInWaterCurrent) {
             mStts.SetRank(5);
             mGravity = -3.f;
 
@@ -1521,7 +1521,7 @@ void dAcEremly_c::executeState_Water() {
         if (mAnimSafeTimer != 0) {
             yOffset -= 10.f + _weird_zero;
         }
-        fn_177_7040(0, 0.8f);
+        moveToTarget(0, 0.8f);
         (void)dAcPy_c::GetLink()->mPosition.absXZTo(mPosition);
         if (isWithinTargetRadius(220.f)) {
             mSpeed = 0.f;
@@ -1540,7 +1540,7 @@ void dAcEremly_c::initializeState_Hear() {
         default: {
             mMdl.setAnm("RemlyWaitSit", m3d::PLAY_MODE_4, 4.f);
             mAnimation = ANM_WaitSit;
-            field_0xB66 = false;
+            mIsStanding = false;
         } // fallthrough
         case ANM_WaitSit: {
             mAnmStep = 1;
@@ -1550,7 +1550,7 @@ void dAcEremly_c::initializeState_Hear() {
         case ANM_Run:       {
             mMdl.setAnm("RemlyWaitStand", m3d::PLAY_MODE_4, 4.f);
             mAnimation = ANM_WaitStand;
-            field_0xB66 = true;
+            mIsStanding = true;
             mAnimTimer = 24.f + cM::rndF(24.f);
         }
     }
@@ -1562,7 +1562,7 @@ void dAcEremly_c::executeState_Hear() {
             if (mSpeed < 0.2f && 0 == sLib::calcTimer(&mAnimTimer)) {
                 mMdl.setAnm("RemlyWaitSit", m3d::PLAY_MODE_4, 10.f);
                 mAnimation = ANM_WaitSit;
-                field_0xB66 = false;
+                mIsStanding = false;
                 mAnmStep++;
             }
         } break;
@@ -1589,7 +1589,7 @@ void dAcEremly_c::executeState_Hear() {
                     mMdl.setAnm("RemlyWaitSit", m3d::PLAY_MODE_4, 10.f);
                     mAnimation = ANM_WaitSit;
                 }
-                fn_177_8F90();
+                updateFollow();
                 resetHeadRotation(true);
             }
         } break;
@@ -1775,7 +1775,7 @@ void dAcEremly_c::executeState_NightWalk() {
         }
     }
 
-    if (fn_177_7040(2, 0.8f)) {
+    if (moveToTarget(2, 0.8f)) {
         mTargetPosition.set(mStartingPos);
         if (idk == 0) {
             mTargetPosition.x += cM::rndFX(mPatrolAreaSize * 0.5f);
@@ -1795,13 +1795,13 @@ void dAcEremly_c::finalizeState_NightWalk() {}
 void dAcEremly_c::initializeState_NightRun() {
     mMdl.setAnm("RemlyRunFast", m3d::PLAY_MODE_4, 4.f);
     mAnimation = ANM_RunFast;
-    mSomeCounter2 = 0;
+    mBlockedCounter = 0;
     field_0xB6B = false;
     mSph.ClrAtSet();
     mGravity = -3.f;
     mMdl.setRate(1.5f);
     mAnimTimer = 0;
-    fn_177_77C0();
+    initCircleAroundPlayer();
 }
 void dAcEremly_c::executeState_NightRun() {
     const dAcPy_c *pPlayer = dAcPy_c::GetLink();
@@ -1821,16 +1821,16 @@ void dAcEremly_c::executeState_NightRun() {
         stuffs0.y = y;
         stuffs1.z = z;
 
-        if (fn_177_7040(2, 10.f)) {
-            field_0xB32 += field_0xB34;
+        if (moveToTarget(2, 10.f)) {
+            mCircleAngle += mCircleAngleStep;
         }
 
-        if (fn_177_8C20(mRotation.y)) {
+        if (isPathBlocked(mRotation.y)) {
             changeState(StateID_NightFoo);
             return;
         }
 
-        m.YrotS(field_0xB32);
+        m.YrotS(mCircleAngle);
         in.set(0.f, 0.f, 320.f);
         m.multVec(in, out);
         out += pPlayer->mPosition;
@@ -1853,7 +1853,7 @@ void dAcEremly_c::executeState_NightRun() {
     }
 
     if (field_0xB6B) {
-        fn_177_7040(0, 5.0f);
+        moveToTarget(0, 5.0f);
         if (mAnimTimer == 0) {
             if (mAng::absDiff2<mAng>(getXZAngleToPlayer(), mRotation.y) < mAng(4608.f + cM::rndF(4096.f))) {
                 changeState(StateID_NightFoo);
@@ -1868,7 +1868,7 @@ void dAcEremly_c::initializeState_NightRet() {
     mAnimation = ANM_RunFast;
     mTargetPosition.set(mStartingPos);
     field_0xB6B = false;
-    mSomeCounter2 = 0;
+    mBlockedCounter = 0;
 }
 void dAcEremly_c::executeState_NightRet() {
     resetHeadRotation(true);
@@ -1885,13 +1885,13 @@ void dAcEremly_c::executeState_NightRet() {
         return;
     }
 
-    if (fn_177_8C20(mRotation.y)) {
+    if (isPathBlocked(mRotation.y)) {
         changeState(StateID_NightFoo);
         field_0xB6E = 1;
         return;
     }
 
-    if (fn_177_7040(2, 10.f)) {
+    if (moveToTarget(2, 10.f)) {
         changeState(StateID_NightWait);
     }
 }
@@ -1904,7 +1904,7 @@ void dAcEremly_c::initializeState_NightJumpAttack() {
     mMdl.setAnm("RemlyJump", m3d::PLAY_MODE_4, 0.f);
     mAnimation = ANM_Jump;
     field_0xB6E = 0;
-    field_0xB32 = 0;
+    mCircleAngle = 0;
     field_0xB6B = false;
 }
 void dAcEremly_c::executeState_NightJumpAttack() {
@@ -1946,7 +1946,7 @@ void dAcEremly_c::initializeState_BirthWait() {
     mAnimation = ANM_WaitStand;
 }
 void dAcEremly_c::executeState_BirthWait() {
-    if (!sLib::calcTimer(&mAnimTimer) && fn_177_7650(true)) {
+    if (!sLib::calcTimer(&mAnimTimer) && isOffScreenAndFar(true)) {
         mPosition.set(mStartingPos.x, mStartingPos.y, mStartingPos.z);
         mOldPosition.set(mStartingPos.x, mStartingPos.y, mStartingPos.z);
         mPosition.y += 10.f;
@@ -2000,14 +2000,14 @@ bool dAcEremly_c::calcHeadRotation(bool lookAtTarget, const mAng &range) {
     if (!dLightEnv_c::GetPInstance()->check_BPM8(&mPosition, &outpos)) {
         dAcObjBase_c *pActor = pPlayer->getBeetleInFlight();
         if (pActor) {
-            field_0xA50.set(pActor->mPosition);
-            field_0xB56 = 30;
+            mLookAtPos.set(pActor->mPosition);
+            mLookAtBeetleTimer = 30;
         }
     }
 
-    if (sLib::calcTimer(&field_0xB56)) {
-        angleTargetX = cLib::targetAngleX(mPosition, field_0xA50) * 0.7f;
-        angleTargetY = (mAng)cLib::targetAngleY(mPosition, field_0xA50);
+    if (sLib::calcTimer(&mLookAtBeetleTimer)) {
+        angleTargetX = cLib::targetAngleX(mPosition, mLookAtPos) * 0.7f;
+        angleTargetY = (mAng)cLib::targetAngleY(mPosition, mLookAtPos);
         angleTargetY -= mRotation.y;
     }
 
@@ -2018,7 +2018,7 @@ bool dAcEremly_c::calcHeadRotation(bool lookAtTarget, const mAng &range) {
         angleTargetX = cLib::targetAngleX(mPosition, outpos) * 0.7f;
         angleTargetY = (mAng)cLib::targetAngleY(mPosition, outpos);
         angleTargetY -= mRotation.y;
-        fn_177_79D0(true);
+        setHomeBesideOwner(true);
     }
 
     if (angleTargetX < 0) {
@@ -2081,7 +2081,7 @@ void dAcEremly_c::resetHeadRotation(bool bOnlyRotX) {
 }
 
 // I do not like how this is written and somehow it matches
-bool dAcEremly_c::fn_177_7040(u32 param0, f32 f) {
+bool dAcEremly_c::moveToTarget(u32 param0, f32 f) {
     const dAcPy_c *pPlayer = dAcPy_c::GetLink();
 
     f32 f0;
@@ -2193,7 +2193,7 @@ bool dAcEremly_c::isHorwellRemlitQuestComplete() {
     return false;
 }
 
-bool dAcEremly_c::fn_177_7650(bool comparePlayer) const {
+bool dAcEremly_c::isOffScreenAndFar(bool comparePlayer) const {
     f32 radius = 0.f;
     mVec3_c pos = mPosition;
 
@@ -2217,21 +2217,21 @@ bool dAcEremly_c::fn_177_7650(bool comparePlayer) const {
 }
 
 // NONMATCHING
-void dAcEremly_c::fn_177_77C0() {
+void dAcEremly_c::initCircleAroundPlayer() {
     const dAcPy_c *pPlayer = dAcPy_c::GetLink();
     s32 a0 = getXZAngleToPlayer().mVal + 0x8800;
     mAng a1 = getXZAngleToPlayer() + 0x7800;
 
-    field_0xB32 = getXZAngleToPlayer() + 0x8000;
-    field_0xB32 += cM::rndFX(0x3000);
+    mCircleAngle = getXZAngleToPlayer() + 0x8000;
+    mCircleAngle += cM::rndFX(0x3000);
 
     if (mAng::abs(a0 - pPlayer->mRotation.y) < mAng::abs(a1 - pPlayer->mRotation.y)) {
-        field_0xB34 = mAng(0x800);
+        mCircleAngleStep = mAng(0x800);
     } else {
-        field_0xB34 = mAng(0xf800);
+        mCircleAngleStep = mAng(0xf800);
     }
 
-    field_0xB32 += field_0xB34;
+    mCircleAngle += mCircleAngleStep;
 }
 
 void dAcEremly_c::applyScaryMat() {
@@ -2246,7 +2246,7 @@ void dAcEremly_c::applyScaryMat() {
 }
 
 // NONMATCHING
-void dAcEremly_c::fn_177_79D0(bool b) {
+void dAcEremly_c::setHomeBesideOwner(bool b) {
     mMtx_c m;
     mVec3_c in, out;
     if (mHorwellRef.isLinked()) {
@@ -2334,11 +2334,11 @@ void dAcEremly_c::nightSleepDemoImpl() {
             x = _weird_zero + 410.f;
             v.set(x, y, z);
             m.YrotS(a + 0x8000);
-            m.multVec(v, field_0xAB0);
+            m.multVec(v, mDemoCamEye);
 
-            field_0xAB0 += mStartingPos;
-            field_0xAC8 = field_0xAB0;
-            field_0xAE0 = field_0xAB0;
+            mDemoCamEye += mStartingPos;
+            mDemoCamEyeStart = mDemoCamEye;
+            mDemoCamEyeTarget = mDemoCamEye;
 
             x = _weird_zero + 30.f;
             y = _weird_zero + 30.f;
@@ -2346,11 +2346,11 @@ void dAcEremly_c::nightSleepDemoImpl() {
             v.set(z, y, x);
 
             m.YrotS(a);
-            m.multVec(v, field_0xABC);
+            m.multVec(v, mDemoCamCenter);
 
-            field_0xABC += mStartingPos;
-            field_0xAD4 = field_0xABC;
-            field_0xAEC = field_0xABC;
+            mDemoCamCenter += mStartingPos;
+            mDemoCamCenterStart = mDemoCamCenter;
+            field_0xAEC = mDemoCamCenter;
 
             x = _weird_zero + -370.f;
             y = 0.f;
@@ -2390,14 +2390,14 @@ void dAcEremly_c::nightSleepDemoImpl() {
             mNightSleepDemoStep++;
         } // fallthrough
         case 5: {
-            a = cLib::targetAngleY(field_0xAD4, field_0xAC8);
+            a = cLib::targetAngleY(mDemoCamCenterStart, mDemoCamEyeStart);
             m.YrotS(a);
             z = _weird_zero + -330.f;
             y = _weird_zero;
             x = _weird_zero;
             v.set(x, y, z);
-            m.multVec(v, field_0xAE0);
-            field_0xAE0 += field_0xAC8;
+            m.multVec(v, mDemoCamEyeTarget);
+            mDemoCamEyeTarget += mDemoCamEyeStart;
             if (sLib::calcTimer(&mAnimTimer)) {
                 break;
             }
@@ -2446,11 +2446,11 @@ void dAcEremly_c::nightSleepDemoImpl() {
     }
 
     if (mNightSleepDemoStep == 5) {
-        cLib::addCalcPos2(&field_0xAB0, field_0xAE0, 0.3f, 10.f);
+        cLib::addCalcPos2(&mDemoCamEye, mDemoCamEyeTarget, 0.3f, 10.f);
     }
     if (mNightSleepDemoStep == 2 || mNightSleepDemoStep == 3 || mNightSleepDemoStep == 4 || mNightSleepDemoStep == 5 ||
         mNightSleepDemoStep == 6 || mNightSleepDemoStep == 7 || mNightSleepDemoStep == 8 || mNightSleepDemoStep == 9) {
-        pCamera->setEventCamView(field_0xABC, field_0xAB0, 50.f, 0.f);
+        pCamera->setEventCamView(mDemoCamCenter, mDemoCamEye, 50.f, 0.f);
         if (EventManager::fn_800A0B80()) {
             mMdl.setRate(0.f);
             mNightSleepDemoStep = 10;
@@ -2488,7 +2488,7 @@ void dAcEremly_c::spawnGroundEffect() {
 bool dAcEremly_c::fn_177_86C0() {
     mVec3_c outpos;
     if (dLightEnv_c::GetPInstance()->check_BPM8(&mPosition, &outpos)) {
-        field_0xA50.set(outpos);
+        mLookAtPos.set(outpos);
 
         if (!isScary()) {
             if (isState(StateID_Hear) || isState(StateID_Sleep)) {
@@ -2523,7 +2523,7 @@ bool dAcEremly_c::fn_177_86C0() {
     return false;
 }
 
-bool dAcEremly_c::fn_177_8980(f32 f) {
+bool dAcEremly_c::isLedgeAhead(f32 f) {
     dBgS_ObjGndChk gndChk;
     mVec3_c v(mPosition);
 
@@ -2553,10 +2553,10 @@ bool dAcEremly_c::fn_177_8AC0() {
     }
 }
 
-bool dAcEremly_c::fn_177_8C20(mAng a) {
+bool dAcEremly_c::isPathBlocked(mAng a) {
     s32 _weird_zero = 0;
     if (fn_800301b0(mPositionCopy2, a, true, mSpeed + (120.f + _weird_zero)) == 2) {
-        if (std::abs(mPosition.y - field_0xAA4.y) < 4.f) {
+        if (std::abs(mPosition.y - mPrevPos.y) < 4.f) {
             mSomeCounter++;
         }
         mStts.SetRank(11);
@@ -2576,24 +2576,24 @@ bool dAcEremly_c::fn_177_8C20(mAng a) {
 
     if (fn_800301b0(mPositionCopy2, mRotation.y, true, 120.f) == 1 ||
         (mAcch.ChkWallHit(nullptr) && (mAng::abs(mAcchCir.GetWallAngleY() - mAng(mRotation.y + 0x8000)) < 0x800 ||
-                                       (mSpeed && std::abs(mPosition.y - field_0xAA4.y) < 4.f)))) {
+                                       (mSpeed && std::abs(mPosition.y - mPrevPos.y) < 4.f)))) {
         if (mAng::absDiff2<mAng>(mRotation.y, cLib::targetAngleY(mPosition, mTargetPosition) < 0x200)) {
-            if ((++mSomeCounter2 & 7) == 0) {
-                mSomeCounter2 = 1;
+            if ((++mBlockedCounter & 7) == 0) {
+                mBlockedCounter = 1;
                 return true;
             }
         }
     } else {
-        mSomeCounter2 = 0;
+        mBlockedCounter = 0;
     }
     return false;
 }
 
-bool dAcEremly_c::fn_177_8F90() {
+bool dAcEremly_c::updateFollow() {
     if (field_0xB6A != 0) {
         return false;
     }
-    if (sLib::calcTimer(&field_0xB50)) {
+    if (sLib::calcTimer(&mFollowCooldown)) {
         return false;
     }
     const dAcPy_c *pPlayer = dAcPy_c::GetLink();
@@ -2608,7 +2608,7 @@ bool dAcEremly_c::fn_177_8F90() {
             return true;
         }
 
-        if (!calcHeadRotation(false, -1000) && field_0xB69 == 0 && isWithinTargetRadius(120.f)) {
+        if (!calcHeadRotation(false, -1000) && mIsCircling == 0 && isWithinTargetRadius(120.f)) {
             sLib::addCalcScaled(&mSpeed, 0.7f, 5.f);
             if (++mSomeCounter < 20) {
                 return false;
@@ -2618,33 +2618,33 @@ bool dAcEremly_c::fn_177_8F90() {
         }
     } else if (isState(StateID_Run)) {
         if (isWithinTargetRadius(200.f)) {
-            field_0xB67 = 1;
+            mPlayCryWalk = 1;
             changeState(StateID_Walk);
             return true;
         }
 
-        if (fn_177_8C20(mRotation.y)) {
+        if (isPathBlocked(mRotation.y)) {
             changeState(StateID_Wait);
             mMdl.setAnm("RemlyWaitSitCry", m3d::PLAY_MODE_4, 4.f);
             mAnimation = ANM_WaitSitCry;
             return true;
         }
     } else if (field_0xB6E == 0 && field_0xB6C == 0) {
-        if (fn_177_8C20(getXZAngleToPlayer())) {
+        if (isPathBlocked(getXZAngleToPlayer())) {
             return false;
         }
 
-        if (mSomeCounter2 == 0) {
+        if (mBlockedCounter == 0) {
             (void)pPlayer->mPosition.absXZTo(mPosition);
             if (!isWithinTargetRadius(220.f)) {
-                field_0xB67 = 1;
+                mPlayCryWalk = 1;
                 changeState(StateID_Walk);
                 return true;
             }
         }
 
         if (calcHeadRotation(false, 0)) {
-            field_0xB67 = 1;
+            mPlayCryWalk = 1;
             changeState(StateID_Walk);
             return true;
         }
