@@ -27,7 +27,7 @@ public:
         return 0;
     }
     /* vt 0x088 */ virtual void set0x439F(dAcBase_c *ac, UNKWORD) {}
-    /* vt 0x08C */ virtual void set0x43DE() {}
+    /* vt 0x08C */ virtual void set0x43DE(s16) {}
     /* vt 0x090 */ virtual f32 vt_0x090() {
         return 0.0f;
     }
@@ -60,15 +60,15 @@ public:
     /* vt 0x0B8 */ virtual bool isUsingHarp() {
         return false;
     }
-    /* vt 0x0BC */ virtual void finishPlayingHarp() {}
+    /* vt 0x0BC */ virtual void finishPlayingHarp(UNKWORD, f32) {}
     /* vt 0x0C0 */ virtual bool isUsingWhip() const {
         return false;
     }
     /* vt 0x0C4 */ virtual const mVec3_c *anotherThingWithWhip() {
         return nullptr;
     }
-    /* vt 0x0C8 */ virtual bool somethingWithWHip() {
-        return false;
+    /* vt 0x0C8 */ virtual mVec3_c *somethingWithWHip() {
+        return nullptr;
     }
     /* vt 0x0CC */ virtual bool isWhipOnObject() {
         return false;
@@ -163,11 +163,11 @@ public:
     /* vt 0x13C */ virtual bool isSmelly() {
         return 0;
     }
-    /* vt 0x140 */ virtual void store2Floats0x4500() {}
+    /* vt 0x140 */ virtual void store2Floats0x4500(f32, f32) {}
     /* vt 0x144 */ virtual bool setActorLinkToSomething() {
         return true;
     }
-    /* vt 0x148 */ virtual void applyDamageWithIFrames() {}
+    /* vt 0x148 */ virtual void applyDamageWithIFrames(dAcObjBase_c *, u8, UNKWORD) {}
     /* vt 0x14C */ virtual void vt_0x14C() {}
     /* vt 0x150 */ virtual bool hasLessThanQuarterHealth(bool) {
         return false;
@@ -247,7 +247,7 @@ public:
     /* vt 0x1B4 */ virtual bool isByte0x434eEqual7() {
         return false;
     }
-    /* vt 0x1B8 */ virtual void canHandleGameOver() {}
+    /* vt 0x1B8 */ virtual void canHandleGameOver(u8, u8, bool) {}
     /* vt 0x1BC */ virtual dAcObjBase_c *getBeetleHeldActor() {
         return 0;
     }
@@ -278,7 +278,7 @@ public:
     /* vt 0x1E0 */ virtual UNKWORD vt_0x1E0() {
         return 0;
     }
-    /* vt 0x1E4 */ virtual dAcObjBase_c *checkRefArrayAtIndex() {
+    /* vt 0x1E4 */ virtual dAcObjBase_c *checkRefArrayAtIndex(s32) {
         return nullptr;
     }
     /* vt 0x1E8 */ virtual s32 sizeOfActorRefs_16() {
@@ -341,8 +341,8 @@ public:
     /* vt 0x234 */ virtual dAcBase_c *vt_0x234() {
         return 0;
     }
-    /* vt 0x238 */ virtual void setVecIfInFreeFall() {}
-    /* vt 0x23C */ virtual void setActorRef10() {}
+    /* vt 0x238 */ virtual void setVecIfInFreeFall(const mVec3_c &) {}
+    /* vt 0x23C */ virtual void setActorRef10(dAcBase_c *, const mVec3_c &) {}
     /* vt 0x240 */ virtual f32 vt_0x240() {
         return 0.0f;
     }
@@ -373,7 +373,7 @@ public:
     /* vt 0x264 */ virtual dAcBase_c *getGroosenatorIfIn() {
         return 0;
     }
-    /* vt 0x268 */ virtual void setActorRef11() {}
+    /* vt 0x268 */ virtual void setActorRef11(dAcObjBase_c *) {}
     /* vt 0x26C */ virtual bool doesGameOver() {
         return true;
     }
@@ -419,7 +419,7 @@ public:
     /* vt 0x2AC */ virtual void vt_0x2AC() {}
     /* vt 0x2B0 */ virtual void vt_0x2B0() {}
     /* vt 0x2B4 */ virtual void triggerMoveEventMaybe(u32, u32, u32, const mVec3_c *, const mAng &, u32, u32) {}
-    /* vt 0x2B8 */ virtual void setActorRef9() {}
+    /* vt 0x2B8 */ virtual void setActorRef9(dAcObjBase_c *) {}
     /* vt 0x2BC */ virtual void unlinkActorRef9() {}
     /* vt 0x2C0 */ virtual bool vt_0x2C0() {
         return true;
@@ -442,7 +442,7 @@ public:
     /* vt 0x2D8 */ virtual bool isUsingBottle() const {
         return false;
     }
-    /* vt 0x2DC */ virtual f32 getShieldRegenProgressMaybe() {
+    /* vt 0x2DC */ virtual f32 getShieldRegenProgressMaybe(s32) {
         return 0.0f;
     }
 

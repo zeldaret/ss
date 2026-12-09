@@ -6,6 +6,7 @@
 #include "d/a/obj/d_a_obj_bomb.h"
 #include "f/f_profile.h"
 #include "f/f_profile_name.h"
+#include "m/m3d/m_bline.h"
 #include "toBeSorted/minigame_mgr.h"
 
 #include <stddef.h>
@@ -726,4 +727,74 @@ UNKWORD dAcPy_c::vt_0x314() {
 
 UNKWORD dAcPy_c::vt_0x318() {
     return 0;
+}
+
+void dAcPy_c::set0x43DE(s16 value) {
+    field_0x43DE = value;
+}
+
+void dAcPy_c::finishPlayingHarp(UNKWORD a, f32 f) {
+    if (mCurrentAction != 0xB8) {
+        return;
+    }
+    field_0x4A5C = f;
+    field_0x4A4C = a;
+    field_0x4A24 = 1;
+}
+
+mVec3_c *dAcPy_c::somethingWithWHip() {
+    if (mCurrentItem == 6) {
+        return mWhipLine->getLine(0)->mpPathArr;
+    }
+    return nullptr;
+}
+
+void dAcPy_c::store2Floats0x4500(f32 a, f32 b) {
+    field_0x4500 = a;
+    field_0x4504 = b;
+}
+
+void dAcPy_c::applyDamageWithIFrames(dAcObjBase_c *pActor, u8 amount, UNKWORD c) {
+    applyDamage(pActor, amount, c, 1, 0);
+}
+
+void dAcPy_c::canHandleGameOver(u8 a, u8 b, bool immediate) {
+    if (checkFlags0x340(0x4000)) {
+        return;
+    }
+    field_0x439C = a;
+    field_0x439D = b;
+    if (immediate) {
+        handleGameover(1, b);
+    } else {
+        onForceOrPreventActionFlags(0x1000000);
+    }
+}
+
+dAcObjBase_c *dAcPy_c::checkRefArrayAtIndex(s32 idx) {
+    return mOwnedProjectiles.get(idx);
+}
+
+void dAcPy_c::setVecIfInFreeFall(const mVec3_c &v) {
+    if (mCurrentAction != 0x13) {
+        return;
+    }
+    field_0x4A88 = v;
+}
+
+void dAcPy_c::setActorRef10(dAcBase_c *pActor, const mVec3_c &v) {
+    field_0x4740 = v;
+    mActorRef10.link(pActor);
+}
+
+void dAcPy_c::setActorRef11(dAcObjBase_c *pActor) {
+    mActorRef11.link(pActor);
+}
+
+void dAcPy_c::setActorRef9(dAcObjBase_c *pActor) {
+    mActorRef9.link(pActor);
+}
+
+f32 dAcPy_c::getShieldRegenProgressMaybe(s32 slot) {
+    return 1.0f - (1.0f / 90.0f) * field_0x436F[slot];
 }
