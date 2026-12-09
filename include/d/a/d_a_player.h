@@ -12,10 +12,12 @@
 #include "d/col/bg/d_bg_s_lin_chk.h"
 #include "d/col/bg/d_bg_s_roof_chk.h"
 #include "d/col/cc/d_cc_d.h"
+#include "d/d_d2d.h"
 #include "d/d_jnt_col.h"
 #include "d/d_player_mdl.h"
 #include "d/d_rumble.h"
 #include "d/d_shadow.h"
+#include "toBeSorted/d_unk_mdl_stuff_2.h"
 #include "m/m2d.h"
 #include "m/m3d/m_bline.h"
 #include "m/m3d/m_proc.h"
@@ -43,25 +45,8 @@ class dAcPy_c;
 
 // The classes below are only known from dAcPy_c's members. All names are placeholders.
 
-class dAcPyProcBase_c : public m3d::proc_c {
-public:
-    virtual ~dAcPyProcBase_c() {}
-};
-
-/** Size 0x3C */
-class dAcPyProc_c : public dAcPyProcBase_c {
-public:
-    dAcPyProc_c() : field_0x18(0), field_0x1C(0), field_0x28(1) {}
-    virtual ~dAcPyProc_c() {}
-    virtual void drawOpa() override;
-    virtual void drawXlu() override;
-
-    /* 0x18 */ u32 field_0x18;
-    /* 0x1C */ u32 field_0x1C;
-    /* 0x20 */ u8 _0x20[0x28 - 0x20];
-    /* 0x28 */ u32 field_0x28;
-    /* 0x2C */ u8 _0x2C[0x3C - 0x2C];
-};
+// NONMATCHING: the constructors of the particle callbacks below (and of dAcPyEffectCallback_c) don't
+// match because of how the inlined TList constructor computes its sentinel address.
 
 /** Size 0x14 */
 class dAcPyParticleCallbackA_c : public dParticleCallback_c {
@@ -124,6 +109,8 @@ struct dAcPyUnkA8_c {
     /* 0x00 */ u8 _0x00[0xA8];
 };
 
+// Not specific to the player: its constructor and destructor are emitted in d_t_weather.cpp, so it is
+// defined in a header shared with dTgWeather. Its real name and home are unknown.
 /** Size 0x14 */
 class dAcPyUnk14_c {
 public:
@@ -134,18 +121,6 @@ public:
     /* 0x08 */ u32 field_0x08;
     /* 0x0C */ u32 field_0x0C;
     /* 0x10 */ u32 field_0x10;
-};
-
-/** Size 0x24 */
-class dAcPyScreenOverlay_c : public m2d::Base_c {
-public:
-    dAcPyScreenOverlay_c(mColor color, u8 priority, f32 top, f32 bottom, f32 left, f32 right);
-
-    /* 0x10 */ f32 mTop;
-    /* 0x14 */ f32 mBottom;
-    /* 0x18 */ f32 mLeft;
-    /* 0x1C */ f32 mRight;
-    /* 0x20 */ mColor mColor;
 };
 
 /** Size 0x24 */
@@ -566,7 +541,7 @@ protected:
     /* 0x15CC */ RaiiPtr<m3d::anmTexSrt_c> mpAnmTexSrt1;
     /* 0x15D0 */ RaiiPtr<m3d::anmTexSrt_c> mpAnmTexSrt2;
     /* 0x15D4 */ u8 _0x15D4[0x1660 - 0x15D4];
-    /* 0x1660 */ dAcPyProc_c mProc;
+    /* 0x1660 */ dShpProc2_c mProc;
     /* 0x169C */ m3d::smdl_c mMdl_0x169C;
     /* 0x16B8 */ m3d::smdl_c mMdl_0x16B8;
     /* 0x16D4 */ m3d::smdl_c mMdl_0x16D4;
@@ -652,7 +627,7 @@ protected:
     /* 0x408C */ u8 _0x408C[0x4090 - 0x408C];
     /* 0x4090 */ ActionFunc mActionFunc;
     /* 0x409C */ dAcPyUnk14_c field_0x409C;
-    /* 0x40B0 */ dAcPyScreenOverlay_c mScreenOverlay;
+    /* 0x40B0 */ d2d::ColorRect_c mScreenOverlay;
     /* 0x40D4 */ dAcPyPath_c mPath;
     /* 0x40F8 */ u32 field_0x40F8;
     /* 0x40FC */ s32 field_0x40FC;
