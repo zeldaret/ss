@@ -256,7 +256,7 @@ public:
     /* vt 0x1C0 */ virtual dAcObjBase_c *getBeetleInFlight() const {
         return nullptr;
     }
-    /* vt 0x1C4 */ virtual UNKWORD getActorInActorRef1() {
+    /* vt 0x1C4 */ virtual dAcObjBase_c *getActorInActorRef1() {
         return 0;
     }
     /* vt 0x1C8 */ virtual bool doesActorRef1Exist() {
@@ -332,13 +332,13 @@ public:
     /* vt 0x228 */ virtual dAcObjBase_c *getRidingMinecartActor() const {
         return 0;
     }
-    /* vt 0x22C */ virtual UNKWORD getTurnableSwitch() {
+    /* vt 0x22C */ virtual dAcBase_c *getTurnableSwitch() {
         return 0;
     }
     /* vt 0x230 */ virtual UNKWORD vt_0x230() {
         return 0;
     }
-    /* vt 0x234 */ virtual UNKWORD vt_0x234() {
+    /* vt 0x234 */ virtual dAcBase_c *vt_0x234() {
         return 0;
     }
     /* vt 0x238 */ virtual void setVecIfInFreeFall() {}
@@ -370,7 +370,7 @@ public:
     /* vt 0x260 */ virtual f32 vt_0x260() const {
         return 1.0f;
     }
-    /* vt 0x264 */ virtual UNKWORD getGroosenatorIfIn() {
+    /* vt 0x264 */ virtual dAcBase_c *getGroosenatorIfIn() {
         return 0;
     }
     /* vt 0x268 */ virtual void setActorRef11() {}
