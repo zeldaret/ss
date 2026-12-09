@@ -4,21 +4,257 @@
 #include "common.h"
 #include "d/a/d_a_base.h"
 #include "d/a/d_a_item.h"
+#include "d/a/npc/d_a_npc.h"
 #include "d/a/obj/d_a_obj_base.h"
 #include "d/col/c/c_bg_s_poly_info.h"
 #include "d/col/bg/d_bg_s_acch.h"
+#include "d/col/bg/d_bg_s_gnd_chk.h"
+#include "d/col/bg/d_bg_s_lin_chk.h"
+#include "d/col/bg/d_bg_s_roof_chk.h"
+#include "d/col/cc/d_cc_d.h"
+#include "d/d_jnt_col.h"
 #include "d/d_player_mdl.h"
+#include "d/d_rumble.h"
+#include "d/d_shadow.h"
+#include "m/m2d.h"
+#include "m/m3d/m_bline.h"
+#include "m/m3d/m_proc.h"
+#include "m/m3d/m_shadow.h"
+#include "m/m_allocator.h"
 #include "m/m_angle.h"
 #include "m/m_color.h"
 #include "m/m_mtx.h"
 #include "m/m_sphere.h"
 #include "nw4r/g3d/res/g3d_resfile.h"
+#include "toBeSorted/actor_event.h"
+#include "toBeSorted/d_emitter.h"
+#include "toBeSorted/d_emitter_callbacks.h"
+#include "toBeSorted/d_flow_mgr.h"
+#include "toBeSorted/d_path.h"
 #include "toBeSorted/file_manager.h"
 #include "toBeSorted/minigame_mgr.h"
+#include "toBeSorted/raii_ptr.h"
+#include "toBeSorted/sound_info.h"
 
-namespace m3d {
-class blineMat_c;
-} // namespace m3d
+
+class dAcBoomerang_c;
+class dAcPy_c;
+
+// The classes below are only known from dAcPy_c's members. All names are placeholders.
+
+/** Size 0x3C */
+class dAcPyProc_c : public m3d::proc_c {
+public:
+    dAcPyProc_c() : field_0x18(0), field_0x1C(0), field_0x28(1) {}
+    virtual ~dAcPyProc_c() {}
+    virtual void drawOpa() override;
+    virtual void drawXlu() override;
+
+    /* 0x18 */ u32 field_0x18;
+    /* 0x1C */ u32 field_0x1C;
+    /* 0x20 */ u8 _0x20[0x28 - 0x20];
+    /* 0x28 */ u32 field_0x28;
+    /* 0x2C */ u8 _0x2C[0x3C - 0x2C];
+};
+
+/** Size 0x14 */
+class dAcPyParticleCallbackA_c : public dParticleCallback_c {
+public:
+    virtual ~dAcPyParticleCallbackA_c() {}
+    virtual void execute(JPABaseEmitter *, JPABaseParticle *) override;
+
+    /* 0x10 */ u32 field_0x10;
+};
+
+/** Size 0x1C */
+class dAcPyParticleCallbackB_c : public dParticleCallback_c {
+public:
+    virtual ~dAcPyParticleCallbackB_c() {}
+    virtual void execute(JPABaseEmitter *, JPABaseParticle *) override;
+    virtual void create(JPABaseEmitter *) override;
+
+    /* 0x10 */ u8 _0x10[0x1C - 0x10];
+};
+
+/** Size 0x14 */
+class dAcPyParticleCallbackC_c : public dParticleCallback_c {
+public:
+    virtual ~dAcPyParticleCallbackC_c() {}
+    virtual void execute(JPABaseEmitter *, JPABaseParticle *) override;
+
+    /* 0x10 */ u32 field_0x10;
+};
+
+/** Size 0x48 */
+class dAcPyEffectCallback_c {
+public:
+    dAcPyEffectCallback_c() : mEmitterCallback(&mParticleCallback, 1.0f, 0.0f) {}
+    dAcPyEffectCallback_c(f32 a, f32 b) : mEmitterCallback(&mParticleCallback, a, b) {}
+
+    /* 0x00 */ dEmitterCallbackUnk_c mEmitterCallback;
+    /* 0x28 */ dParticleCallbackUnk_c mParticleCallback;
+    /* 0x38 */ u8 _0x38[0x44 - 0x38];
+
+    /* 0x44 vtable */
+    virtual ~dAcPyEffectCallback_c() {}
+};
+
+/** Size 0x2C */
+struct dAcPyTimer_c {
+    dAcPyTimer_c() : field_0x00(0xFFFF), field_0x04(600), field_0x08(0), field_0x0C(0) {}
+
+    /* 0x00 */ u32 field_0x00;
+    /* 0x04 */ u32 field_0x04;
+    /* 0x08 */ u32 field_0x08;
+    /* 0x0C */ u32 field_0x0C;
+    /* 0x10 */ u8 _0x10[0x2C - 0x10];
+};
+
+/** Size 0xA8 */
+struct dAcPyUnkA8_c {
+    dAcPyUnkA8_c() {}
+    ~dAcPyUnkA8_c() {}
+
+    /* 0x00 */ u8 _0x00[0xA8];
+};
+
+/** Size 0x14 */
+class dAcPyUnk14_c {
+public:
+    dAcPyUnk14_c() : field_0x08(0xFFFFFF), field_0x0C(0), field_0x10(0) {}
+    virtual ~dAcPyUnk14_c() {}
+
+    /* 0x04 */ u32 field_0x04;
+    /* 0x08 */ u32 field_0x08;
+    /* 0x0C */ u32 field_0x0C;
+    /* 0x10 */ u32 field_0x10;
+};
+
+/** Size 0x24 */
+class dAcPyScreenOverlay_c : public m2d::Base_c {
+public:
+    dAcPyScreenOverlay_c(mColor color, u8 priority, f32 top, f32 bottom, f32 left, f32 right);
+
+    /* 0x10 */ f32 mTop;
+    /* 0x14 */ f32 mBottom;
+    /* 0x18 */ f32 mLeft;
+    /* 0x1C */ f32 mRight;
+    /* 0x20 */ mColor mColor;
+};
+
+/** Size 0x24 */
+struct dAcPyPath_c {
+    dAcPyPath_c() : field_0x10(0), field_0x14(0) {}
+
+    /* 0x00 */ dPath_c mPath;
+    /* 0x10 */ u16 field_0x10;
+    /* 0x14 */ u32 field_0x14;
+    /* 0x18 */ u8 _0x18[0x24 - 0x18];
+};
+
+/** Size 0x30 */
+class dAcPyAnmCallback_c {
+public:
+    dAcPyAnmCallback_c(dAcPy_c *owner)
+        : field_0x04(0),
+          mpOwner(owner),
+          field_0x0C(0),
+          field_0x10(0),
+          field_0x14(0),
+          field_0x18(0),
+          field_0x1C(0),
+          field_0x20(0x49),
+          field_0x26(0),
+          field_0x2C(-1.0f) {}
+    virtual ~dAcPyAnmCallback_c() {}
+    virtual void vt_0x0C();
+    virtual void relatedToApplyingAnimsMaybe();
+
+    /* 0x04 */ u32 field_0x04;
+    /* 0x08 */ dAcPy_c *mpOwner;
+    /* 0x0C */ u32 field_0x0C;
+    /* 0x10 */ u32 field_0x10;
+    /* 0x14 */ u32 field_0x14;
+    /* 0x18 */ u32 field_0x18;
+    /* 0x1C */ u32 field_0x1C;
+    /* 0x20 */ u32 field_0x20;
+    /* 0x24 */ u8 _0x24[0x26 - 0x24];
+    /* 0x26 */ u16 field_0x26;
+    /* 0x28 */ u8 _0x28[0x2C - 0x28];
+    /* 0x2C */ f32 field_0x2C;
+};
+
+/** Size 0xB4 */
+struct dAcPyEventState_c {
+    dAcPyEventState_c(dAcPy_c *owner);
+
+    /* 0x00 */ s32 field_0x00;
+    /* 0x04 */ s32 field_0x04;
+    /* 0x08 */ u32 field_0x08;
+    /* 0x0C */ s32 field_0x0C;
+    /* 0x10 */ u8 _0x10[0x34 - 0x10];
+    /* 0x34 */ ActorEventRelated mEvent;
+    /* 0x84 */ dAcPyAnmCallback_c mAnmCallback;
+};
+
+/** Size 0x2C */
+struct dAcPyActorTracker_c {
+    dAcPyActorTracker_c(dAcPy_c *owner) : mpOwner(owner) {}
+
+    /* 0x00 */ dAcRef_c<dAcObjBase_c> mRef;
+    /* 0x0C */ u32 field_0x0C;
+    /* 0x10 */ dAcPy_c *mpOwner;
+    /* 0x14 */ u8 _0x14[0x2C - 0x14];
+};
+
+/** Size 0x1D8 */
+struct dAcPySubState_c {
+    dAcPySubState_c() {}
+
+    /* 0x000 */ u8 field_0x00;
+    /* 0x001 */ u8 field_0x01;
+    /* 0x002 */ u8 _0x02[0x03 - 0x02];
+    /* 0x003 */ u8 field_0x03;
+    /* 0x004 */ s16 field_0x04;
+    /* 0x006 */ u8 _0x06[0x0E - 0x06];
+    /* 0x00E */ s16 field_0x0E;
+    /* 0x010 */ u8 _0x10[0x12 - 0x10];
+    /* 0x012 */ s16 field_0x12;
+    /* 0x014 */ mAng field_0x14;
+    /* 0x016 */ s16 field_0x16;
+    /* 0x018 */ u8 _0x18[0x1C - 0x18];
+    /* 0x01C */ mAng3_c field_0x1C;
+    /* 0x022 */ u8 _0x22[0x28 - 0x22];
+    /* 0x028 */ s32 field_0x28;
+    /* 0x02C */ u8 _0x2C[0x34 - 0x2C];
+    /* 0x034 */ u32 field_0x34;
+    /* 0x038 */ f32 field_0x38;
+    /* 0x03C */ u8 _0x3C[0x4C - 0x3C];
+    /* 0x04C */ mVec3_c field_0x4C;
+    /* 0x058 */ u8 _0x58[0x64 - 0x58];
+    /* 0x064 */ mVec3_c field_0x64;
+    /* 0x070 */ u8 _0x70[0x7C - 0x70];
+    /* 0x07C */ f32 field_0x7C;
+    /* 0x080 */ u8 _0x80[0x94 - 0x80];
+    /* 0x094 */ dAcRef_c<dAcObjBase_c> mActorRef;
+    /* 0x0A0 */ dAcRef_c<dAcObjBase_c> mActorRef2;
+    /* 0x0AC */ dRumbleIdx_c mRumble;
+    /* 0x0B0 */ dAcPyTimer_c mTimer1;
+    /* 0x0DC */ dAcPyTimer_c mTimer2;
+    /* 0x108 */ dEmitter_c mEmitter0;
+    /* 0x13C */ dEmitter_c mEmitter1;
+    /* 0x170 */ dEmitter_c mEmitter2;
+    /* 0x1A4 */ dEmitter_c mEmitter3;
+};
+
+/** Size 0x68 */
+struct dAcPyEmitterPair_c {
+    dAcPyEmitterPair_c() {}
+    ~dAcPyEmitterPair_c() {}
+
+    /* 0x00 */ dEmitter_c mEmitter1;
+    /* 0x34 */ dEmitter_c mEmitter2;
+};
 
 // See Below for some info
 // https://github.com/lepelog/skywardsword-tools/wiki/Player-Actor
@@ -231,17 +467,73 @@ public:
 protected:
     /* 0x137C */ ObjectArray mOwnedObjects;
     /* 0x147C */ ObjectArray mOwnedProjectiles;
-    /* 0x157C */ u8 _0x157C[0x169C - 0x157C];
+    /* 0x157C */ dNpcMdlCallbackEye_c mEyeCallback;
+    /* 0x15AC */ mHeapAllocator_c mAllocator_0x15AC;
+    /* 0x15C8 */ RaiiPtr<m3d::anmTexSrt_c> mpAnmTexSrt0;
+    /* 0x15CC */ RaiiPtr<m3d::anmTexSrt_c> mpAnmTexSrt1;
+    /* 0x15D0 */ RaiiPtr<m3d::anmTexSrt_c> mpAnmTexSrt2;
+    /* 0x15D4 */ u8 _0x15D4[0x1660 - 0x15D4];
+    /* 0x1660 */ dAcPyProc_c mProc;
     /* 0x169C */ m3d::smdl_c mMdl_0x169C;
     /* 0x16B8 */ m3d::smdl_c mMdl_0x16B8;
     /* 0x16D4 */ m3d::smdl_c mMdl_0x16D4;
     /* 0x16F0 */ nw4r::g3d::ResFile mHeldResFile;
-    /* 0x16F4 */ u8 _0x16F4[0x2654 - 0x16F4];
+    /* 0x16F4 */ nw4r::g3d::ResFile mResFile_0x16F4;
+    /* 0x16F8 */ dAcPyParticleCallbackA_c mParticleCallbackA;
+    /* 0x170C */ dAcPyParticleCallbackB_c mParticleCallbackB;
+    /* 0x1728 */ dEmitter_c mEmitter_0x1728;
+    /* 0x175C */ dEmitter_c mEmitter_0x175C;
+    /* 0x1790 */ dEmitter_c mEmitter_0x1790;
+    /* 0x17C4 */ dEmitter_c mEmitter_0x17C4;
+    /* 0x17F8 */ dEmitter_c mEmitter_0x17F8;
+    /* 0x182C */ dEmitter_c mEmitter_0x182C;
+    /* 0x1860 */ dEmitter_c mEmitter_0x1860;
+    /* 0x1894 */ dEmitter_c mEmitter_0x1894;
+    /* 0x18C8 */ dEmitter_c mEmitter_0x18C8;
+    /* 0x18FC */ dEmitter_c mEmitter_0x18FC;
+    /* 0x1930 */ dEmitter_c mEmitter_0x1930;
+    /* 0x1964 */ dEmitter_c mEmitter_0x1964;
+    /* 0x1998 */ dEmitter_c mEmitter_0x1998;
+    /* 0x19CC */ dEmitter_c mEmitter_0x19CC;
+    /* 0x1A00 */ dEmitter_c mEmitter_0x1A00;
+    /* 0x1A34 */ dEmitter_c mEmitter_0x1A34;
+    /* 0x1A68 */ dEmitter_c mEmitters_0x1A68[4];
+    /* 0x1B38 */ dAcPyEffectCallback_c mEffectCallbacks_0x1B38[4];
+    /* 0x1C58 */ dAcPyEffectCallback_c mEffectCallback_0x1C58;
+    /* 0x1CA0 */ dEmitter_c mEmitter_0x1CA0;
+    /* 0x1CD4 */ dAcPyEffectCallback_c mEffectCallback_0x1CD4;
+    /* 0x1D1C */ dEmitter_c mEmitter_0x1D1C;
+    /* 0x1D50 */ dEmitter_c mEmitter_0x1D50;
+    /* 0x1D84 */ dAcPyEffectCallback_c mEffectCallbacks_0x1D84[4];
+    /* 0x1EA4 */ dAcPyParticleCallbackC_c mParticleCallbackC;
+    /* 0x1EB8 */ dEmitter_c mEmitters_0x1EB8[2];
+    /* 0x1F20 */ dEmitter_c mEmitters_0x1F20[26];
+    /* 0x2468 */ dEmitter_c mEmitters_0x2468[2];
+    /* 0x24D0 */ u8 _0x24D0[0x24E8 - 0x24D0];
+    /* 0x24E8 */ dShadowCircle_c mShadowCircle;
+    /* 0x24F0 */ m3d::mCustomShadow_c mCustomShadow;
+    /* 0x2540 */ dBgS_AcchCir mAcchCir[3];
     /* 0x2654 */ dBgS_LinkAcch mAcch;
-    /* 0x2A04 */ u8 _0x2A04[0x37B0 - 0x2A04];
+    /* 0x2A04 */ dCcD_Cyl mCcCyl[3];
+    /* 0x2DF4 */ dCcD_Cps mCcCps_0x2DF4;
+    /* 0x2F64 */ dCcD_Cps mCcCps_0x2F64;
+    /* 0x30D4 */ dJntCol_c mJntCol;
+    /* 0x30E8 */ dBgS_LinkLinChk mLinkLinChk;
+    /* 0x3180 */ dBgS_LinkGndChk mLinkGndChk;
+    /* 0x3210 */ dBgS_LinkRoofChk mLinkRoofChk;
+    /* 0x32A0 */ dBgS_ObjLinChk mObjLinChk_0x32A0;
+    /* 0x3338 */ dBgS_ObjLinChk mObjLinChk_0x3338;
+    /* 0x33D0 */ dBgS_ObjGndChk mObjGndChk;
+    /* 0x3460 */ dBgS_ClawshotLinChk mClawshotLinChk;
+    /* 0x34F8 */ dBgS_BeetleLinChk mBeetleLinChk;
+    /* 0x3590 */ dBgS_GustBellowsLinChk mGustBellowsLinChk;
+    /* 0x3628 */ dBgS_WhipLinChk mWhipLinChk;
+    /* 0x36C0 */ dBgS_ArrowLinChk mArrowLinChk;
+    /* 0x3758 */ dAcPyTimer_c mTimer_0x3758;
+    /* 0x3784 */ dAcPyTimer_c mTimer_0x3784;
     /* 0x37B0 */ dAcRef_c<dAcObjBase_c> mActorRef_0x37B0;
     /* 0x37BC */ dAcRef_c<dAcObjBase_c> mActorRef1;
-    /* 0x37C8 */ dAcRef_c<dAcObjBase_c> mBeetleRef; // TODO - different template type
+    /* 0x37C8 */ dAcRef_c<dAcBoomerang_c> mBeetleRef;
     /* 0x37D4 */ dAcRef_c<dAcObjBase_c> mActorRef_0x37D4;
     /* 0x37E0 */ dAcRef_c<dAcObjBase_c> mActorRef_0x37E0;
     /* 0x37EC */ dAcRef_c<dAcObjBase_c> mActorRef_0x37EC;
@@ -260,38 +552,76 @@ protected:
     /* 0x3888 */ dAcRef_c<dAcObjBase_c> mActorRef_0x3888;
     /* 0x3894 */ dAcRef_c<dAcObjBase_c> mActorRef_0x3894;
     /* 0x38A0 */ dAcRef_c<dAcObjBase_c> mActorRef_0x38A0;
-    /* 0x38AC */ u8 _0x38AC[0x40FC - 0x38AC];
+    /* 0x38AC */ dAcPyUnkA8_c field_0x38AC[2];
+    /* 0x39FC */ dAcPyUnkA8_c field_0x39FC[2];
+    /* 0x3B4C */ dCcD_Sph mCcSph[4];
+    /* 0x408C */ u8 _0x408C[0x409C - 0x408C];
+    /* 0x409C */ dAcPyUnk14_c field_0x409C;
+    /* 0x40B0 */ dAcPyScreenOverlay_c mScreenOverlay;
+    /* 0x40D4 */ dAcPyPath_c mPath;
+    /* 0x40F8 */ u32 field_0x40F8;
     /* 0x40FC */ s32 field_0x40FC;
     /* 0x4100 */ u8 _0x4100[0x4114 - 0x4100];
-    /* 0x4114 */ s32 field_0x4114;
-    /* 0x4118 */ s32 field_0x4118;
-    /* 0x411C */ u32 field_0x411C;
-    /* 0x4120 */ s32 field_0x4120;
-    /* 0x4124 */ u8 _0x4124[0x434E - 0x4124];
+    /* 0x4114 */ dAcPyEventState_c mEventState;
+    /* 0x41C8 */ dRumbleIdx_c mRumble_0x41C8;
+    /* 0x41CC */ dRumbleIdx_c mRumble_0x41CC;
+    /* 0x41D0 */ dFlowMgr_c mFlowMgr;
+    /* 0x428C */ dAcPyActorTracker_c mActorTracker;
+    /* 0x42B8 */ SoundInfo mSoundInfo0;
+    /* 0x42D0 */ SoundInfo mSoundInfo1;
+    /* 0x42E8 */ SoundInfo mSoundInfo2;
+    /* 0x4300 */ SoundInfo mSoundInfo3;
+    /* 0x4318 */ SoundInfo mSoundInfo4;
+    /* 0x4330 */ SoundInfo mSoundInfo5;
+    /* 0x4348 */ u32 field_0x4348;
+    /* 0x434C */ u8 _0x434C[0x434E - 0x434C];
     /* 0x434E */ u8 field_0x434E;
     /* 0x434F */ u8 _0x434F[0x435E - 0x434F];
     /* 0x435E */ u8 field_0x435E;
     /* 0x435F */ u8 _0x435F[0x4364 - 0x435F];
     /* 0x4364 */ u8 field_0x4364;
-    /* 0x4365 */ u8 _0x4365[0x436F - 0x4365];
+    /* 0x4365 */ u8 _0x4365[0x436A - 0x4365];
+    /* 0x436A */ u8 field_0x436A;
+    /* 0x436B */ u8 _0x436B[0x436F - 0x436B];
     /* 0x436F */ u8 field_0x436F[8]; // indexed by pouch slot
-    /* 0x4377 */ u8 _0x4377[0x437B - 0x4377];
+    /* 0x4377 */ u8 field_0x4377;
+    /* 0x4378 */ u8 field_0x4378;
+    /* 0x4379 */ u8 _0x4379[0x437B - 0x4379];
     /* 0x437B */ u8 field_0x437B;
-    /* 0x437C */ u8 _0x437C[0x4391 - 0x437C];
+    /* 0x437C */ u8 _0x437C[0x437E - 0x437C];
+    /* 0x437E */ u8 field_0x437E;
+    /* 0x437F */ u8 _0x437F[0x4389 - 0x437F];
+    /* 0x4389 */ u8 field_0x4389;
+    /* 0x438A */ u8 field_0x438A;
+    /* 0x438B */ u8 _0x438B[0x438E - 0x438B];
+    /* 0x438E */ u8 field_0x438E;
+    /* 0x438F */ u8 field_0x438F;
+    /* 0x4390 */ u8 _0x4390[0x4391 - 0x4390];
     /* 0x4391 */ u8 field_0x4391;
-    /* 0x4392 */ u8 _0x4392[0x439C - 0x4392];
+    /* 0x4392 */ u8 _0x4392[0x4397 - 0x4392];
+    /* 0x4397 */ u8 field_0x4397;
+    /* 0x4398 */ u8 field_0x4398;
+    /* 0x4399 */ u8 _0x4399[0x439C - 0x4399];
     /* 0x439C */ u8 field_0x439C;
     /* 0x439D */ u8 field_0x439D;
     /* 0x439E */ u8 _0x439E[0x439F - 0x439E];
     /* 0x439F */ u8 field_0x439F;
-    /* 0x43A0 */ u8 _0x43A0[0x43CA - 0x43A0];
+    /* 0x43A0 */ u8 _0x43A0[0x43AF - 0x43A0];
+    /* 0x43AF */ u8 field_0x43AF;
+    /* 0x43B0 */ u8 _0x43B0[0x43B1 - 0x43B0];
+    /* 0x43B1 */ s8 field_0x43B1;
+    /* 0x43B2 */ u8 field_0x43B2;
+    /* 0x43B3 */ u8 _0x43B3[0x43BD - 0x43B3];
+    /* 0x43BD */ u8 field_0x43BD;
+    /* 0x43BE */ u8 _0x43BE[0x43CA - 0x43BE];
     /* 0x43CA */ u16 mCurrentItem; // 5: Gust Bellows, 6: Whip, 7: Mitts, 8: Bug Net, 9: Harp, 0xD: Bottle, 0x11: Sword
     /* 0x43CC */ u16 field_0x43CC;
-    /* 0x43CE */ u8 _0x43CE[0x43DA - 0x43CE];
+    /* 0x43CE */ u16 field_0x43CE;
+    /* 0x43D0 */ u8 _0x43D0[0x43DA - 0x43D0];
     /* 0x43DA */ s16 field_0x43DA;
     /* 0x43DC */ s16 field_0x43DC;
     /* 0x43DE */ s16 field_0x43DE;
-    /* 0x43E0 */ u8 _0x43E0[0x43E2 - 0x43E0];
+    /* 0x43E0 */ u16 field_0x43E0;
     /* 0x43E2 */ s16 field_0x43E2;
     /* 0x43E4 */ u8 _0x43E4[0x43EA - 0x43E4];
     /* 0x43EA */ s16 mSmellyTimer;
@@ -299,22 +629,72 @@ protected:
     /* 0x43EE */ u8 _0x43EE[0x43F0 - 0x43EE];
     /* 0x43F0 */ u16 mCursedTimer;
     /* 0x43F2 */ u16 mShockedTimer;
-    /* 0x43F4 */ u8 _0x43F4[0x4432 - 0x43F4];
+    /* 0x43F4 */ u8 _0x43F4[0x43FA - 0x43F4];
+    /* 0x43FA */ s16 field_0x43FA;
+    /* 0x43FC */ s16 field_0x43FC;
+    /* 0x43FE */ s16 field_0x43FE;
+    /* 0x4400 */ s16 field_0x4400;
+    /* 0x4402 */ s16 field_0x4402;
+    /* 0x4404 */ s16 field_0x4404;
+    /* 0x4406 */ s16 field_0x4406;
+    /* 0x4408 */ s16 field_0x4408;
+    /* 0x440A */ s16 field_0x440A;
+    /* 0x440C */ s16 field_0x440C;
+    /* 0x440E */ s16 field_0x440E;
+    /* 0x4410 */ s16 field_0x4410;
+    /* 0x4412 */ s16 field_0x4412;
+    /* 0x4414 */ s16 field_0x4414;
+    /* 0x4416 */ u8 _0x4416[0x441E - 0x4416];
+    /* 0x441E */ mAng field_0x441E;
+    /* 0x4420 */ mAng field_0x4420;
+    /* 0x4422 */ mAng field_0x4422;
+    /* 0x4424 */ mAng field_0x4424;
+    /* 0x4426 */ mAng field_0x4426;
+    /* 0x4428 */ mAng field_0x4428;
+    /* 0x442A */ mAng field_0x442A;
+    /* 0x442C */ mAng field_0x442C;
+    /* 0x442E */ mAng field_0x442E;
+    /* 0x4430 */ mAng field_0x4430;
     /* 0x4432 */ mAng field_0x4432;
     /* 0x4434 */ mAng field_0x4434;
-    /* 0x4436 */ u8 _0x4436[0x4448 - 0x4436];
+    /* 0x4436 */ mAng field_0x4436;
+    /* 0x4438 */ mAng field_0x4438;
+    /* 0x443A */ mAng field_0x443A;
+    /* 0x443C */ mAng field_0x443C;
+    /* 0x443E */ mAng field_0x443E;
+    /* 0x4440 */ mAng field_0x4440;
+    /* 0x4442 */ mAng field_0x4442;
+    /* 0x4444 */ mAng field_0x4444;
+    /* 0x4446 */ mAng field_0x4446;
     /* 0x4448 */ mAng field_0x4448;
-    /* 0x444A */ u8 _0x444A[0x444C - 0x444A];
+    /* 0x444A */ mAng field_0x444A;
     /* 0x444C */ mAng field_0x444C;
-    /* 0x444E */ u8 _0x444E[0x4456 - 0x444E];
+    /* 0x444E */ mAng field_0x444E;
+    /* 0x4450 */ mAng field_0x4450;
+    /* 0x4452 */ mAng field_0x4452;
+    /* 0x4454 */ mAng field_0x4454;
     /* 0x4456 */ mAng field_0x4456[2];
-    /* 0x445A */ u8 _0x445A[0x4462 - 0x445A];
+    /* 0x445A */ s16 field_0x445A;
+    /* 0x445C */ s16 field_0x445C;
+    /* 0x445E */ mAng field_0x445E;
+    /* 0x4460 */ mAng field_0x4460;
     /* 0x4462 */ mAng field_0x4462;
-    /* 0x4464 */ u8 _0x4464[0x4480 - 0x4464];
+    /* 0x4464 */ mAng field_0x4464;
+    /* 0x4466 */ mAng field_0x4466;
+    /* 0x4468 */ mAng field_0x4468;
+    /* 0x446A */ mAng field_0x446A;
+    /* 0x446C */ mAng field_0x446C;
+    /* 0x446E */ mAng field_0x446E;
+    /* 0x4470 */ mAng field_0x4470;
+    /* 0x4472 */ mAng field_0x4472;
+    /* 0x4474 */ mAng field_0x4474;
+    /* 0x4476 */ mAng3_c field_0x4476;
+    /* 0x447C */ u8 _0x447C[0x4480 - 0x447C];
     /* 0x4480 */ u32 mGroundType;
     /* 0x4484 */ u8 _0x4484[0x4498 - 0x4484];
     /* 0x4498 */ u32 mStamina; // 0 - STAMINA_MAX
-    /* 0x449C */ u8 _0x449C[0x44A4 - 0x449C];
+    /* 0x449C */ u32 field_0x449C;
+    /* 0x44A0 */ u8 _0x44A0[0x44A4 - 0x44A0];
     /* 0x44A4 */ f32 field_0x44A4;
     /* 0x44A8 */ f32 field_0x44A8;
     /* 0x44AC */ u8 _0x44AC[0x44B8 - 0x44AC];
@@ -330,62 +710,89 @@ protected:
     /* 0x4504 */ f32 field_0x4504;
     /* 0x4508 */ u8 _0x4508[0x450C - 0x4508];
     /* 0x450C */ f32 field_0x450C;
-    /* 0x4510 */ u8 _0x4510[0x4564 - 0x4510];
+    /* 0x4510 */ f32 field_0x4510;
+    /* 0x4514 */ f32 field_0x4514;
+    /* 0x4518 */ u8 _0x4518[0x4528 - 0x4518];
+    /* 0x4528 */ f32 field_0x4528;
+    /* 0x452C */ u8 _0x452C[0x4564 - 0x452C];
     /* 0x4564 */ f32 field_0x4564;
-    /* 0x4568 */ u8 _0x4568[0x459C - 0x4568];
-    /* 0x459C */ mVec3_c field_0x459C;
-    /* 0x45A8 */ mVec3_c field_0x45A8;
-    /* 0x45B4 */ u8 _0x45B4[0x46A4 - 0x45B4];
+    /* 0x4568 */ u8 _0x4568[0x458C - 0x4568];
+    /* 0x458C */ mVec2_c field_0x458C;
+    /* 0x4594 */ mVec2_c field_0x4594;
+    /* 0x459C */ mVec3_c field_0x459C[2];
+    /* 0x45B4 */ mVec3_c field_0x45B4;
+    /* 0x45C0 */ mVec3_c field_0x45C0;
+    /* 0x45CC */ mVec3_c field_0x45CC;
+    /* 0x45D8 */ mVec3_c field_0x45D8;
+    /* 0x45E4 */ mVec3_c field_0x45E4;
+    /* 0x45F0 */ mVec3_c field_0x45F0;
+    /* 0x45FC */ mVec3_c field_0x45FC;
+    /* 0x4608 */ mVec3_c field_0x4608;
+    /* 0x4614 */ mVec3_c field_0x4614;
+    /* 0x4620 */ mVec3_c field_0x4620;
+    /* 0x462C */ mVec3_c field_0x462C;
+    /* 0x4638 */ mVec3_c field_0x4638;
+    /* 0x4644 */ mVec3_c field_0x4644;
+    /* 0x4650 */ mVec3_c field_0x4650;
+    /* 0x465C */ mVec3_c field_0x465C;
+    /* 0x4668 */ mVec3_c field_0x4668;
+    /* 0x4674 */ mVec3_c field_0x4674;
+    /* 0x4680 */ mVec3_c field_0x4680[2];
+    /* 0x4698 */ mVec3_c field_0x4698;
     /* 0x46A4 */ mVec3_c mSwordPos;
     /* 0x46B0 */ mVec3_c field_0x46B0;
-    /* 0x46BC */ u8 _0x46BC[0x4740 - 0x46BC];
+    /* 0x46BC */ mVec3_c field_0x46BC;
+    /* 0x46C8 */ mVec3_c field_0x46C8;
+    /* 0x46D4 */ mVec3_c field_0x46D4;
+    /* 0x46E0 */ mVec3_c field_0x46E0;
+    /* 0x46EC */ mVec3_c field_0x46EC;
+    /* 0x46F8 */ mVec3_c field_0x46F8;
+    /* 0x4704 */ mVec3_c field_0x4704;
+    /* 0x4710 */ mVec3_c field_0x4710;
+    /* 0x471C */ mVec3_c field_0x471C;
+    /* 0x4728 */ mVec3_c field_0x4728;
+    /* 0x4734 */ mVec3_c field_0x4734;
     /* 0x4740 */ mVec3_c field_0x4740;
-    /* 0x474C */ u8 _0x474C[0x47C4 - 0x474C];
+    /* 0x474C */ mVec3_c field_0x474C;
+    /* 0x4758 */ mVec3_c field_0x4758;
+    /* 0x4764 */ mVec3_c field_0x4764;
+    /* 0x4770 */ mVec3_c field_0x4770;
+    /* 0x477C */ mVec3_c field_0x477C;
+    /* 0x4788 */ mVec3_c field_0x4788;
+    /* 0x4794 */ mVec3_c field_0x4794;
+    /* 0x47A0 */ mVec3_c field_0x47A0[3];
     /* 0x47C4 */ mVec3_c field_0x47C4;
-    /* 0x47D0 */ u8 _0x47D0[0x47DC - 0x47D0];
+    /* 0x47D0 */ mVec3_c field_0x47D0;
     /* 0x47DC */ mVec3_c field_0x47DC;
-    /* 0x47E8 */ u8 _0x47E8[0x49C4 - 0x47E8];
-    /* 0x49C4 */ dAcEnBase_c *mTargetedActor1;
+    /* 0x47E8 */ mVec3_c field_0x47E8[4];
+    /* 0x4818 */ mVec3_c field_0x4818[4];
+    /* 0x4848 */ mVec3_c field_0x4848[4];
+    /* 0x4878 */ mVec3_c field_0x4878;
+    /* 0x4884 */ mVec3_c field_0x4884;
+    /* 0x4890 */ mVec3_c field_0x4890;
+    /* 0x489C */ mVec3_c field_0x489C;
+    /* 0x48A8 */ mVec3_c field_0x48A8;
+    /* 0x48B4 */ mVec3_c field_0x48B4;
+    /* 0x48C0 */ mVec3_c field_0x48C0;
+    /* 0x48CC */ mVec3_c field_0x48CC;
+    /* 0x48D8 */ mVec3_c field_0x48D8[4];
+    /* 0x4908 */ mVec3_c field_0x4908;
+    /* 0x4914 */ mVec3_c field_0x4914;
+    /* 0x4920 */ mVec3_c field_0x4920;
+    /* 0x492C */ mVec3_c field_0x492C;
+    /* 0x4938 */ mVec3_c field_0x4938;
+    /* 0x4944 */ mVec3_c field_0x4944;
+    /* 0x4950 */ mVec3_c field_0x4950;
+    /* 0x495C */ mMtx_c field_0x495C;
+    /* 0x498C */ mMtx_c field_0x498C;
+    /* 0x49BC */ dAcRef_c<dAcObjBase_c> mTargetedActorRef;
     /* 0x49C8 */ s32 field_0x49C8;
     /* 0x49CC */ u8 _0x49CC[0x4A24 - 0x49CC];
-    /* 0x4A24 */ u8 field_0x4A24;
-    /* 0x4A25 */ u8 field_0x4A25;
-    /* 0x4A26 */ u8 _0x4A26[0x4A27 - 0x4A26];
-    /* 0x4A27 */ u8 field_0x4A27;
-    /* 0x4A28 */ u8 _0x4A28[0x4A32 - 0x4A28];
-    /* 0x4A32 */ s16 field_0x4A32;
-    /* 0x4A34 */ u8 _0x4A34[0x4A38 - 0x4A34];
-    /* 0x4A38 */ mAng field_0x4A38;
-    /* 0x4A3A */ s16 field_0x4A3A;
-    /* 0x4A3C */ u8 _0x4A3C[0x4A4C - 0x4A3C];
-    /* 0x4A4C */ s32 field_0x4A4C;
-    /* 0x4A50 */ u8 _0x4A50[0x4A58 - 0x4A50];
-    /* 0x4A58 */ u32 field_0x4A58;
-    /* 0x4A5C */ f32 field_0x4A5C;
-    /* 0x4A60 */ u8 _0x4A60[0x4A88 - 0x4A60];
-    /* 0x4A88 */ mVec3_c field_0x4A88;
-    /* 0x4A94 */ u8 _0x4A94[0x4AC0 - 0x4A94];
-    /* 0x4AC0 */ dAcBase_c *mActionActor;
-    /* 0x4AC4 */ u8 _0x4AC4[0x4BFC - 0x4AC4];
-    /* 0x4BFC */ u8 field_0x4BFC;
-    /* 0x4BFD */ u8 _0x4BFD[0x4C00 - 0x4BFD];
-    /* 0x4C00 */ s16 field_0x4C00;
-    /* 0x4C02 */ u8 _0x4C02[0x4C0A - 0x4C02];
-    /* 0x4C0A */ s16 field_0x4C0A;
-    /* 0x4C0C */ u8 _0x4C0C[0x4C0E - 0x4C0C];
-    /* 0x4C0E */ s16 field_0x4C0E;
-    /* 0x4C10 */ u8 _0x4C10[0x4C18 - 0x4C10];
-    /* 0x4C18 */ mAng3_c mPointedAngle;
-    /* 0x4C1E */ u8 _0x4C1E[0x4C48 - 0x4C1E];
-    /* 0x4C48 */ mVec3_c field_0x4C48;
-    /* 0x4C54 */ u8 _0x4C54[0x4C60 - 0x4C54];
-    /* 0x4C60 */ mVec3_c mWindMillPos;
-    /* 0x4C6C */ u8 _0x4C6C[0x4C78 - 0x4C6C];
-    /* 0x4C78 */ f32 field_0x4C78;
-    /* 0x4C7C */ u8 _0x4C7C[0x4C98 - 0x4C7C];
-    /* 0x4C98 */ dAcObjBase_c *field_0x4C98; // whipped or clawshot target
-    /* 0x4C9C */ u8 _0x4C9C[0x5000 - 0x4C9C];
-    /* 0x5000 */ m3d::blineMat_c *mWhipLine;
+    /* 0x4A24 */ dAcPySubState_c mActionState;
+    /* 0x4BFC */ dAcPySubState_c mItemState;
+    /* 0x4DD4 */ dAcPyEmitterPair_c mEmitterPairs[5];
+    /* 0x4FDC */ u8 _0x4FDC[0x5000 - 0x4FDC];
+    /* 0x5000 */ RaiiPtr<m3d::blineMat_c> mWhipLine;
 
 public:
     static const u32 STAMINA_MAX = 1000000;

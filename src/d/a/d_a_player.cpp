@@ -3,9 +3,12 @@
 #include "c/c_math.h"
 #include "common.h"
 #include "d/a/d_a_base.h"
+#include "d/a/e/d_a_en_base.h"
 #include "d/a/obj/d_a_obj_base.h"
 #include "d/a/obj/d_a_obj_bomb.h"
+#include "d/a/obj/d_a_obj_boomerang.h"
 #include "d/col/bg/d_bg_s.h"
+#include "d/d_gfx.h"
 #include "d/d_sc_game.h"
 #include "f/f_profile.h"
 #include "f/f_profile_name.h"
@@ -20,7 +23,7 @@ dAcPy_c *dAcPy_c::LINK;
 
 bool dAcPy_c::fn_801C5C80() {
     bool ret = false;
-    if (mStamina == 0 && field_0x49C8 == 0 && (!isInEvent() || field_0x4118 == 0x12)) {
+    if (mStamina == 0 && field_0x49C8 == 0 && (!isInEvent() || mEventState.field_0x04 == 0x12)) {
         ret = true;
     }
     return ret;
@@ -112,9 +115,107 @@ f32 dAcPy_c::getStaminaRatio() const {
     return 0.000001f * mStamina;
 }
 
-// TODO: Disable this pragma when the ctors are matching
+static mColor sScreenOverlayColor(0xFF, 0x00, 0x00, 0x40);
+
+inline dAcPyEventState_c::dAcPyEventState_c(dAcPy_c *owner)
+    : field_0x08(0x10), mEvent(*owner, nullptr), mAnmCallback(owner) {}
+
 #pragma dont_inline on
-dAcPy_c::dAcPy_c() {}
+dAcPy_c::dAcPy_c()
+    : mpAnmTexSrt0(nullptr),
+      mpAnmTexSrt1(nullptr),
+      mpAnmTexSrt2(nullptr),
+      mHeldResFile(nullptr),
+      mResFile_0x16F4(nullptr),
+      mEmitter_0x1728(this),
+      mEmitter_0x175C(this),
+      mEmitter_0x1790(this),
+      mEmitter_0x17C4(this),
+      mEmitter_0x17F8(this),
+      mEmitter_0x182C(this),
+      mEmitter_0x1860(this),
+      mEmitter_0x1894(this),
+      mEmitter_0x18C8(this),
+      mEmitter_0x18FC(this),
+      mEmitter_0x1930(this),
+      mEmitter_0x1964(this),
+      mEmitter_0x1998(this),
+      mEmitter_0x19CC(this),
+      mEmitter_0x1A00(this),
+      mEmitter_0x1A34(this),
+      mEffectCallback_0x1C58(0.7f, 0.8f),
+      mEmitter_0x1CA0(this),
+      mEffectCallback_0x1CD4(0.7f, 0.8f),
+      mEmitter_0x1D1C(this),
+      mEmitter_0x1D50(this),
+      mScreenOverlay(
+          sScreenOverlayColor, 0xFF, dGfx_c::getCurrentScreenTopF(), dGfx_c::getCurrentScreenBottomF(),
+          dGfx_c::getWidth4x3LeftF(), dGfx_c::getWidth4x3RightF()
+      ),
+      field_0x40F8(0),
+      mEventState(this),
+      mActorTracker(this),
+      mSoundInfo0(this),
+      mSoundInfo1(this),
+      mSoundInfo2(this),
+      mSoundInfo3(this),
+      mSoundInfo4(this),
+      mSoundInfo5(this),
+      field_0x4348(0xD2),
+      field_0x435E(0x24),
+      field_0x436A(0x7E),
+      field_0x4377(0x5E),
+      field_0x4378(1),
+      field_0x437E(5),
+      field_0x4389(0xFF),
+      field_0x438A(0xFF),
+      field_0x438E(2),
+      field_0x438F(6),
+      field_0x4397(0xFF),
+      field_0x4398(0xFF),
+      field_0x43AF(8),
+      field_0x43B1(-1),
+      field_0x43B2(8),
+      field_0x43BD(0xFF),
+      mCurrentItem(0xB),
+      field_0x43CC(0xB),
+      field_0x43CE(0xB),
+      field_0x43E0(0xB),
+      field_0x43FA(0),
+      field_0x43FC(0),
+      field_0x43FE(-1),
+      field_0x4400(-1),
+      field_0x4402(-1),
+      field_0x4404(-1),
+      field_0x4406(-1),
+      field_0x4408(-1),
+      field_0x440A(-1),
+      field_0x440C(-1),
+      field_0x440E(-1),
+      field_0x4410(-1),
+      field_0x4412(-1),
+      field_0x4414(-1),
+      field_0x4446(mRotation.y),
+      field_0x4462(mRotation.y),
+      field_0x4470(mRotation.y),
+      mStamina(STAMINA_MAX),
+      field_0x449C(0x98),
+      field_0x44B8(-1000000000.0f),
+      field_0x4510(-1000000000.0f),
+      field_0x4514(-1000000000.0f),
+      field_0x4528(-5000.0f),
+      field_0x45B4(mVec3_c::Ex),
+      field_0x45C0(mVec3_c::Ey),
+      field_0x45CC(mVec3_c::Ez),
+      field_0x45D8(mVec3_c::Ex),
+      field_0x45E4(mVec3_c::Ey),
+      field_0x45F0(mVec3_c::Ez),
+      field_0x4794(mPosition),
+      field_0x47D0(mPosition),
+      field_0x4890(mVec3_c::Ez),
+      mWhipLine(nullptr) {
+    LINK2 = this;
+}
 #pragma dont_inline reset
 
 dAcPy_c::~dAcPy_c() {}
@@ -267,7 +368,7 @@ int dAcPy_c::preDraw() {
 
 UNKWORD dAcPy_c::IfCurrentActionToActor(dAcBase_c *ac, UNKWORD action) {
     bool ret = false;
-    if (mCurrentAction == action && !checkFlags0x340(0x200) && mActionActor == ac) {
+    if (mCurrentAction == action && !checkFlags0x340(0x200) && mActionState.mActorRef.get() == ac) {
         ret = true;
     }
     return ret;
@@ -302,7 +403,7 @@ bool dAcPy_c::isUsingWhip() const {
 
 f32 dAcPy_c::someFloatWithWhip() {
     if (mCurrentItem == 6) {
-        return field_0x4C78;
+        return mItemState.field_0x7C;
     }
     return 0.0f;
 }
@@ -317,7 +418,7 @@ mAng dAcPy_c::vt_0x0FC() {
 
 bool dAcPy_c::isCrawling() {
     bool ret = false;
-    if (mCurrentAction == 0x66 && field_0x4A25 != 0) {
+    if (mCurrentAction == 0x66 && mActionState.field_0x01 != 0) {
         ret = true;
     }
     return ret;
@@ -332,7 +433,7 @@ bool dAcPy_c::isUsingMitts() {
 }
 
 dAcEnBase_c *dAcPy_c::getTargetedActor1() const {
-    return mTargetedActor1;
+    return static_cast<dAcEnBase_c *>(const_cast<dAcObjBase_c *>(mTargetedActorRef.get()));
 }
 
 dAcObjBase_c *dAcPy_c::checkBeetleActorReferences(s32 idx) {
@@ -377,19 +478,19 @@ bool dAcPy_c::isSwimming() {
 
 bool dAcPy_c::isGustBellowsBeingBlown() {
     bool ret = false;
-    if (checkActionFlagsCont(0x100) && field_0x4C00 == 2) {
+    if (checkActionFlagsCont(0x100) && mItemState.field_0x04 == 2) {
         ret = true;
     }
     return ret;
 }
 
 const mAng3_c &dAcPy_c::getPointedAngle() const {
-    return mPointedAngle;
+    return mItemState.field_0x1C;
 }
 
 const mVec3_c &dAcPy_c::getBellowsPosOrOtherVec3F() const {
     if (mCurrentItem == 5) {
-        return field_0x4C48;
+        return mItemState.field_0x4C;
     }
     return mTranslationHand[1];
 }
@@ -419,7 +520,7 @@ bool dAcPy_c::isByte0x434eEqual7() {
 }
 
 dAcObjBase_c *dAcPy_c::getBeetleInFlight() const {
-    return const_cast<dAcObjBase_c *>(mBeetleRef.get());
+    return const_cast<dAcBoomerang_c *>(mBeetleRef.get());
 }
 
 dAcObjBase_c *dAcPy_c::getActorInActorRef1() {
@@ -457,7 +558,7 @@ UNKWORD dAcPy_c::vt_0x1F0() {
 
 UNKWORD dAcPy_c::didDiveSky_and_other() {
     bool ret = false;
-    if (mCurrentAction == 0x12 && field_0x4A24 == 0) {
+    if (mCurrentAction == 0x12 && mActionState.field_0x00 == 0) {
         ret = true;
     }
     return ret;
@@ -465,7 +566,7 @@ UNKWORD dAcPy_c::didDiveSky_and_other() {
 
 UNKWORD dAcPy_c::didDiveSky_andNotOther() {
     bool ret = false;
-    if (mCurrentAction == 0x12 && field_0x4A24 != 0) {
+    if (mCurrentAction == 0x12 && mActionState.field_0x00 != 0) {
         ret = true;
     }
     return ret;
@@ -477,7 +578,7 @@ UNKWORD dAcPy_c::isLandingFromSailcloth() {
 
 bool dAcPy_c::isBeingPulledFromRightClawshot() {
     bool ret = false;
-    if (mCurrentAction == 0x5A && field_0x4C0E == 1) {
+    if (mCurrentAction == 0x5A && mItemState.field_0x12 == 1) {
         ret = true;
     }
     return ret;
@@ -485,7 +586,7 @@ bool dAcPy_c::isBeingPulledFromRightClawshot() {
 
 bool dAcPy_c::isBeingPulledByLeftClawshot() {
     bool ret = false;
-    if (mCurrentAction == 0x5A && field_0x4C0E == 0) {
+    if (mCurrentAction == 0x5A && mItemState.field_0x12 == 0) {
         ret = true;
     }
     return ret;
@@ -497,7 +598,7 @@ bool dAcPy_c::isDashing() {
 
 bool dAcPy_c::isSliding() {
     bool ret = false;
-    if (mCurrentAction == 9 && field_0x4A24 != 0) {
+    if (mCurrentAction == 9 && mActionState.field_0x00 != 0) {
         ret = true;
     }
     return ret;
@@ -505,7 +606,7 @@ bool dAcPy_c::isSliding() {
 
 bool dAcPy_c::isSlding2() {
     bool ret = false;
-    if (mCurrentAction == 9 && field_0x4A24 == 0) {
+    if (mCurrentAction == 9 && mActionState.field_0x00 == 0) {
         ret = true;
     }
     return ret;
@@ -525,14 +626,14 @@ dAcObjBase_c *dAcPy_c::getRidingActor() {
 
 dAcBase_c *dAcPy_c::getTurnableSwitch() {
     if (mCurrentAction == 0x86) {
-        return mActionActor;
+        return mActionState.mActorRef.get();
     }
     return nullptr;
 }
 
 UNKWORD dAcPy_c::vt_0x230() {
     bool ret = false;
-    if (mCurrentAction == 0x8C && field_0x4A24 != 0) {
+    if (mCurrentAction == 0x8C && mActionState.field_0x00 != 0) {
         ret = true;
     }
     return ret;
@@ -540,7 +641,7 @@ UNKWORD dAcPy_c::vt_0x230() {
 
 dAcBase_c *dAcPy_c::vt_0x234() {
     if (mCurrentAction == 0x8C) {
-        return mActionActor;
+        return mActionState.mActorRef.get();
     }
     return nullptr;
 }
@@ -570,7 +671,7 @@ f32 dAcPy_c::vt_0x260() const {
 
 dAcBase_c *dAcPy_c::getGroosenatorIfIn() {
     if (mCurrentAction == 0x95) {
-        return mActionActor;
+        return mActionState.mActorRef.get();
     }
     return nullptr;
 }
@@ -597,14 +698,14 @@ bool dAcPy_c::isUsingBugnet() const {
 
 const mVec3_c &dAcPy_c::getBugNetPos() const {
     if (mCurrentItem == 8) {
-        return field_0x4C48;
+        return mItemState.field_0x4C;
     }
     return mTranslationHand[1];
 }
 
 bool dAcPy_c::isUsingBugnet1() {
     bool ret = false;
-    if (mCurrentItem == 8 && field_0x4BFC != 0) {
+    if (mCurrentItem == 8 && mItemState.field_0x00 != 0) {
         ret = true;
     }
     return ret;
@@ -612,13 +713,13 @@ bool dAcPy_c::isUsingBugnet1() {
 
 mAng dAcPy_c::somethingSwitchDials() {
     if (mCurrentAction == 0x86) {
-        return field_0x4A38;
+        return mActionState.field_0x14;
     }
     return 0;
 }
 
 UNKWORD dAcPy_c::vt_0x298() {
-    return field_0x4120 == 5 || field_0x4120 == 6;
+    return mEventState.field_0x0C == 5 || mEventState.field_0x0C == 6;
 }
 
 UNKWORD dAcPy_c::getDieLargeDamageDir() {
@@ -642,7 +743,7 @@ void dAcPy_c::doGameOver() {
 
 bool dAcPy_c::isRunningUpWall() {
     bool ret = false;
-    if (mCurrentAction == 0x1E && field_0x4A27 != 0) {
+    if (mCurrentAction == 0x1E && mActionState.field_0x03 != 0) {
         ret = true;
     }
     return ret;
@@ -650,13 +751,13 @@ bool dAcPy_c::isRunningUpWall() {
 
 void dAcPy_c::vt_0x2AC() {
     if (isInEvent()) {
-        field_0x4114 = 3;
+        mEventState.field_0x00 = 3;
     }
 }
 
 void dAcPy_c::vt_0x2B0() {
-    if (field_0x4114 == 3) {
-        field_0x4114 = 0;
+    if (mEventState.field_0x00 == 3) {
+        mEventState.field_0x00 = 0;
     }
 }
 
@@ -665,16 +766,16 @@ void dAcPy_c::unlinkActorRef9() {
 }
 
 bool dAcPy_c::vt_0x2C0() {
-    return (field_0x411C >> 18) & 1;
+    return (mEventState.field_0x08 >> 18) & 1;
 }
 
 bool dAcPy_c::vt_0x2C4() {
-    return field_0x411C & 1;
+    return mEventState.field_0x08 & 1;
 }
 
 bool dAcPy_c::isRecovering() const {
     bool ret = false;
-    if ((mCurrentAction == 0x37 && field_0x4A32 != 0) || checkFlags0x340(0x1000000)) {
+    if ((mCurrentAction == 0x37 && mActionState.field_0x0E != 0) || checkFlags0x340(0x1000000)) {
         ret = true;
     }
     return ret;
@@ -740,9 +841,9 @@ void dAcPy_c::finishPlayingHarp(UNKWORD a, f32 f) {
     if (mCurrentAction != 0xB8) {
         return;
     }
-    field_0x4A5C = f;
-    field_0x4A4C = a;
-    field_0x4A24 = 1;
+    mActionState.field_0x38 = f;
+    mActionState.field_0x28 = a;
+    mActionState.field_0x00 = 1;
 }
 
 mVec3_c *dAcPy_c::somethingWithWHip() {
@@ -782,7 +883,7 @@ void dAcPy_c::setVecIfInFreeFall(const mVec3_c &v) {
     if (mCurrentAction != 0x13) {
         return;
     }
-    field_0x4A88 = v;
+    mActionState.field_0x64 = v;
 }
 
 void dAcPy_c::setActorRef10(dAcBase_c *pActor, const mVec3_c &v) {
@@ -809,7 +910,7 @@ UNKWORD dAcPy_c::vt_0x084(dAcBase_c *ac, UNKWORD action) {
         return 1;
     }
     if (IfCurrentActionToActor(ac, action)) {
-        field_0x4A4C = -1;
+        mActionState.field_0x28 = -1;
         return 1;
     }
     return 0;
@@ -863,7 +964,7 @@ const mVec3_c *dAcPy_c::anotherThingWithWhip() {
 }
 
 bool dAcPy_c::tryGrabItemWithWhip(dAcObjBase_c *pObj) {
-    if (mCurrentItem == 6 && field_0x4C98 == nullptr && pObj != nullptr) {
+    if (mCurrentItem == 6 && mItemState.mActorRef.get() == nullptr && pObj != nullptr) {
         grabWhippedObject(pObj);
         return true;
     }
@@ -871,7 +972,7 @@ bool dAcPy_c::tryGrabItemWithWhip(dAcObjBase_c *pObj) {
 }
 
 UNKWORD dAcPy_c::getItemFromClawshotsMaybe(dAcObjBase_c *pObj, UNKWORD arg) {
-    if ((s32)mCurrentItem == 2 && field_0x4C0A == 6 && field_0x4C98 == pObj) {
+    if ((s32)mCurrentItem == 2 && mItemState.field_0x0E == 6 && mItemState.mActorRef.get() == pObj) {
         somethingAttachedClaws(pObj);
         fn_801F8590(arg);
         return 1;
@@ -889,12 +990,12 @@ bool dAcPy_c::isUsingShield() {
 
 UNKWORD dAcPy_c::vt_0x124() {
     // NONMATCHING - regalloc
-    return fn_8023B4C0() || ((field_0x4364 >> 2) & 1) || nw4r::math::VEC3LenSq(field_0x459C) > 4.0f;
+    return fn_8023B4C0() || ((field_0x4364 >> 2) & 1) || nw4r::math::VEC3LenSq(field_0x459C[0]) > 4.0f;
 }
 
 UNKWORD dAcPy_c::vt_0x128() {
     // NONMATCHING - regalloc
-    return fn_8023B4B0() || nw4r::math::VEC3LenSq(field_0x45A8) > 4.0f;
+    return fn_8023B4B0() || nw4r::math::VEC3LenSq(field_0x459C[1]) > 4.0f;
 }
 
 UNKWORD dAcPy_c::vt_0x12C() {
@@ -946,14 +1047,14 @@ void dAcPy_c::setWindMillPos(mVec3_c *position) const {
         return;
     }
     dAcPy_c *self = const_cast<dAcPy_c *>(this);
-    self->mWindMillPos = *position;
+    self->mItemState.field_0x64 = *position;
     self->field_0x360 |= 0x1000;
     self->field_0x44A8 = 0.0f;
 }
 
 UNKWORD dAcPy_c::vt_0x1E0() {
     bool ret = false;
-    if (isBow(mCurrentItem) && field_0x4C0A == 0 && fn_80209DD0()) {
+    if (isBow(mCurrentItem) && mItemState.field_0x0E == 0 && fn_80209DD0()) {
         ret = true;
     }
     return ret;
@@ -1023,7 +1124,7 @@ void dAcPy_c::vt_0x30C(mVec3_c &res) {
 
 f32 dAcPy_c::vt_0x090() {
     if (checkActionFlagsCont(0x200000)) {
-        f32 ratio = field_0x4A4C * (1.0f / field_0x4A58);
+        f32 ratio = mActionState.field_0x28 * (1.0f / mActionState.field_0x34);
         return cM::minMaxLimit(ratio, 0.0f, 1.0f);
     }
     return 0.0f;

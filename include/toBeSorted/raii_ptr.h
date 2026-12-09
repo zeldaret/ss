@@ -10,6 +10,7 @@ public:
     T *mPtr;
 
     RaiiPtr() : mPtr(nullptr) {}
+    RaiiPtr(T *ptr) : mPtr(ptr) {}
     ~RaiiPtr() {
         if (mPtr != nullptr) {
             delete mPtr;

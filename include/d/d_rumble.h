@@ -17,6 +17,7 @@ private:
 
 class dRumbleIdx_c {
 public:
+    dRumbleIdx_c() : mIdx(-1) {}
     ~dRumbleIdx_c() {
         stop();
     }
