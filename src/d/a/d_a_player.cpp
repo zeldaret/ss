@@ -8,6 +8,7 @@
 #include "d/a/obj/d_a_obj_bomb.h"
 #include "d/a/obj/d_a_obj_boomerang.h"
 #include "d/col/bg/d_bg_s.h"
+#include "d/col/c/c_m3d_g_pla.h"
 #include "d/d_cs_game.h"
 #include "d/d_gfx.h"
 #include "d/d_sc_game.h"
@@ -1243,7 +1244,7 @@ int dAcPy_c::actorExecute() {
     } else if (checkModelUpdateFlag(0x10000)) {
         fn_801E4C60();
     }
-    updateSwordShieldModelsIfNeeded();
+    updateSwordShieldModelsIfNeeded(&mEyeCallback);
     field_0x434F = 0;
     dLytMeter_c::setItemSelect0x75A2(false);
     dLytMeter_c::setField_0x13B58(8);
@@ -1520,8 +1521,7 @@ int dAcPy_c::actorExecute() {
                 }
             } else {
                 if (mCurrentItem == 8 && isMPPose() && field_0x49D8 != nullptr) {
-                    mAng target = fn_801DAFA0(field_0x49D8->mPositionCopy2, 1);
-                    sLib::addCalcAngle(&field_0x1268.mVal, target, 4, 0xC00, 0x180);
+                    sLib::addCalcAngle(&field_0x1268.mVal, fn_801DAFA0(field_0x49D8->mPositionCopy2, 1), 4, 0xC00, 0x180);
                 } else if (isMPPose() && field_0x49C8 != 0) {
                     fn_801DB170(1);
                 } else if (!checkActionFlags(0x20000000)) {
@@ -1575,9 +1575,9 @@ int dAcPy_c::actorExecute() {
         }
         if (fn_801CF360()) {
             onModelUpdateFlag(0x2000);
-            mVec3_c tmp;
+            cM3dGPla pla;
             if (fn_801DCF20() && !checkActionFlags(0x1000000) &&
-                (!fn_801DF730(&tmp, 0) || (s32)dScGame_c::currentSpawnInfo.trial == 1)) {
+                (!fn_801DF730(&pla, 0) || (s32)dScGame_c::currentSpawnInfo.trial == 1)) {
                 onModelUpdateFlag(0x20000000);
             } else {
                 offModelUpdateFlag(0x20000000);

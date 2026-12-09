@@ -721,7 +721,7 @@ void daPlayerModelBase_c::initModelHeaps() {
     allocFrmHeap(&mShieldAllocator, 0x1C100, "LinkShield");
 }
 
-void daPlayerModelBase_c::updateSwordShieldModelsIfNeeded() {
+void daPlayerModelBase_c::updateSwordShieldModelsIfNeeded(void *) {
     if (mModelUpdateFlags & UPDATE_MODEL_SWORD) {
         updateSwordModel();
     }

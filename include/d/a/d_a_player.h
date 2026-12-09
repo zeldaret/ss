@@ -37,6 +37,7 @@
 #include "toBeSorted/sound_info.h"
 
 
+class cM3dGPla;
 class dAcBoomerang_c;
 class dAcPy_c;
 
@@ -526,9 +527,9 @@ public:
     void fn_80205670();
     void fn_80213660(s32);
     bool fn_801CF360();
-    bool fn_801DF730(mVec3_c *, s32);
+    bool fn_801DF730(cM3dGPla *, s32);
     void handlesGettingItemFromBugnet();
-    void setVoidoutRespawnPos(const mVec3_c &, const mAng &, s32, s32, s32, s32);
+    void setVoidoutRespawnPos(const mVec3_c &, const mAng &, s8, s32, s32, s32);
     void fn_801DC3F0();
     void fn_80242C60();
     static void handleHotPumpkinSoup();

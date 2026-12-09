@@ -753,7 +753,8 @@ public:
     static void allocFrmHeap(mHeapAllocator_c *allocator, u32 size, const char *name);
     void allocExternalDataBuffers();
     void initModelHeaps();
-    void updateSwordShieldModelsIfNeeded();
+    // The parameter is unused, but dAcPy_c::actorExecute passes &mEyeCallback
+    void updateSwordShieldModelsIfNeeded(void *);
     m3d::anmTexSrt_c *createAnmTexSrt(const char *resName, m3d::bmdl_c &mdl);
 
     static bool createGenericMdl(nw4r::g3d::ResMdl resMdl, m3d::mdl_c &mdl, mAllocator_c *alloc, u32 bufferOption);
