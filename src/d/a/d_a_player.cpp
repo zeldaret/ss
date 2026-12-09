@@ -1,10 +1,12 @@
 #include "d/a/d_a_player.h"
 
+#include "c/c_math.h"
 #include "common.h"
 #include "d/a/d_a_base.h"
 #include "d/a/obj/d_a_obj_base.h"
 #include "d/a/obj/d_a_obj_bomb.h"
 #include "d/col/bg/d_bg_s.h"
+#include "d/d_sc_game.h"
 #include "f/f_profile.h"
 #include "f/f_profile_name.h"
 #include "m/m3d/m_bline.h"
@@ -1017,4 +1019,91 @@ void dAcPy_c::vt_0x30C(mVec3_c &res) {
     } else {
         res.set(1.0f, 0.0f, 0.3f);
     }
+}
+
+f32 dAcPy_c::vt_0x090() {
+    if (checkActionFlagsCont(0x200000)) {
+        f32 ratio = field_0x4A4C * (1.0f / field_0x4A58);
+        return cM::minMaxLimit(ratio, 0.0f, 1.0f);
+    }
+    return 0.0f;
+}
+
+mVec3_c *dAcPy_c::vt_0x0AC() {
+    static mVec3_c sPos;
+    if (checkFlags0x354(0x40)) {
+        const nw4r::math::MTX34 *mtx = mMdl_0x16D4.getLocalMtx();
+        sPos.x = mtx->_03;
+        sPos.y = mtx->_13;
+        sPos.z = mtx->_23;
+        return &sPos;
+    }
+    if (checkFlags0x354(0x8000)) {
+        const nw4r::math::MTX34 *mtx = mMdl_0x169C.getLocalMtx();
+        sPos.x = mtx->_03;
+        sPos.y = mtx->_13;
+        sPos.z = mtx->_23;
+        return &sPos;
+    }
+    return nullptr;
+}
+
+bool dAcPy_c::isUsingBomb() {
+    bool ret = false;
+    if (isNotUsingTwoHandedItem() || (isCarryingBomb() && (isLiftingObject() || isThrowingOrRollingItem()))) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::hasLessThanQuarterHealth(bool ignoreEvent) {
+    // NONMATCHING - regalloc
+    if (!ignoreEvent && isInEvent()) {
+        return false;
+    }
+    if ((s32)dScGame_c::currentSpawnInfo.trial == 1 || isInMinigameSprialChargeTutorial()) {
+        return false;
+    }
+    s32 health = FileManager::GetInstance()->getCurrentHealth();
+    if (health > 0) {
+        return health <= (s32)((getCurrentHealthCapacity() / 4 + 3) & ~3);
+    }
+    return false;
+}
+
+bool dAcPy_c::ifHasHealthAndSomethingElse() {
+    // NONMATCHING - regalloc
+    bool ret = false;
+    bool canRetrieve = false;
+    if (checkModelUpdateFlag(UPDATE_MODEL_BEETLE)) {
+        if (!isDeadOrIncapacitated()) {
+            canRetrieve = true;
+        }
+    }
+    if (canRetrieve && !isInEvent()) {
+        ret = true;
+    }
+    return ret;
+}
+
+dAcObjBase_c *dAcPy_c::getRidingMinecartActor() const {
+    // NONMATCHING - regalloc
+    if (fn_801DCF20() && mCurrentAction != 0x88) {
+        dAcObjBase_c *pActor = const_cast<dAcObjBase_c *>(dBgS::GetInstance()->GetActorPointer(mAcch.GetGnd()));
+        if (isProfile(pActor, fProfile::OBJ_TROLLEY)) {
+            s32 type = pActor->mParams >> 28;
+            bool ok = false;
+            if (type != 2 && type != 1) {
+                ok = true;
+            }
+            if (ok) {
+                return pActor;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool dAcPy_c::isOnVines() {
+    return (mCurrentAction == 0x27 && isVineClimbAnimA()) || (mCurrentAction == 0x28 && isVineClimbAnimB());
 }

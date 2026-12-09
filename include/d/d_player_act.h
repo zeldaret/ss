@@ -49,8 +49,8 @@ public:
     /* vt 0x0A8 */ virtual bool canRollObject() {
         return false;
     }
-    /* vt 0x0AC */ virtual UNKWORD vt_0x0AC() {
-        return 0;
+    /* vt 0x0AC */ virtual mVec3_c *vt_0x0AC() {
+        return nullptr;
     }
     /* vt 0x0B0 */ virtual bool isCarryingBomb() {
         return false;

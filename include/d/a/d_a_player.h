@@ -42,11 +42,13 @@ public:
     /* vt 0x084 */ virtual UNKWORD vt_0x084(dAcBase_c *ac, UNKWORD action) override;
     /* vt 0x088 */ virtual void set0x439F(dAcBase_c *ac, UNKWORD) override;
     /* vt 0x08C */ virtual void set0x43DE(s16) override;
+    /* vt 0x090 */ virtual f32 vt_0x090() override;
     /* vt 0x094 */ virtual void relatedToUsingItem0x11() override;
     /* vt 0x09C */ virtual bool isLiftingObject() override;
     /* vt 0x0A0 */ virtual bool isThrowingOrRollingItem() override;
     /* vt 0x0A4 */ virtual bool canThrowObject() override;
     /* vt 0x0A8 */ virtual bool canRollObject() override;
+    /* vt 0x0AC */ virtual mVec3_c *vt_0x0AC() override;
     /* vt 0x0B0 */ virtual bool isCarryingBomb() override;
     /* vt 0x0B4 */ virtual bool isPullingOutBomb() override;
     /* vt 0x0B8 */ virtual bool isUsingHarp() override;
@@ -57,6 +59,7 @@ public:
     /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip(dAcObjBase_c *) override;
     /* vt 0x0D4 */ virtual f32 someFloatWithWhip() override;
     /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe(dAcObjBase_c *, UNKWORD) override;
+    /* vt 0x0E0 */ virtual bool isUsingBomb() override;
     /* vt 0x0F8 */ virtual mAng vt_0x0F8() override;
     /* vt 0x0FC */ virtual mAng vt_0x0FC() override;
     /* vt 0x100 */ virtual bool isCrawling() override;
@@ -75,6 +78,7 @@ public:
     /* vt 0x13C */ virtual bool isSmelly() override;
     /* vt 0x140 */ virtual void store2Floats0x4500(f32, f32) override;
     /* vt 0x148 */ virtual void applyDamageWithIFrames(dAcObjBase_c *, u8, UNKWORD) override;
+    /* vt 0x150 */ virtual bool hasLessThanQuarterHealth(bool) override;
     /* vt 0x154 */ virtual UNKWORD vt_0x154() override;
     /* vt 0x158 */ virtual cBgS_PolyInfo *vt_0x158() override;
     /* vt 0x15C */ virtual const dAcObjBase_c *vt_0x15C() override;
@@ -98,6 +102,7 @@ public:
     /* vt 0x1C4 */ virtual dAcObjBase_c *getActorInActorRef1() override;
     /* vt 0x1C8 */ virtual bool doesActorRef1Exist() override;
     /* vt 0x1CC */ virtual void unlinkActorRef1() override;
+    /* vt 0x1D0 */ virtual bool ifHasHealthAndSomethingElse() override;
     /* vt 0x1D4 */ virtual bool isChargingWeapon() override;
     /* vt 0x1D8 */ virtual bool isWeaponChargedFully() override;
     /* vt 0x1E0 */ virtual UNKWORD vt_0x1E0() override;
@@ -116,6 +121,7 @@ public:
     /* vt 0x218 */ virtual bool isinMpPosePower() override;
     /* vt 0x21C */ virtual bool isPushingBlock() override;
     /* vt 0x220 */ virtual dAcObjBase_c *getRidingActor() override;
+    /* vt 0x228 */ virtual dAcObjBase_c *getRidingMinecartActor() const override;
     /* vt 0x22C */ virtual dAcBase_c *getTurnableSwitch() override;
     /* vt 0x230 */ virtual UNKWORD vt_0x230() override;
     /* vt 0x234 */ virtual dAcBase_c *vt_0x234() override;
@@ -156,6 +162,7 @@ public:
     /* vt 0x2E0 */ virtual void transformBackbone1(nw4r::g3d::WorldMtxManip *) override;
     /* vt 0x2F0 */ virtual bool isMPPose() override;
     /* vt 0x2F4 */ virtual bool isOnTightRope() override;
+    /* vt 0x2F8 */ virtual bool isOnVines() override;
     /* vt 0x300 */ virtual bool canBlockAttack() override;
     /* vt 0x304 */ virtual const mVec3_c &vt_0x304() const override;
     /* vt 0x308 */ virtual mAng getArmZRot(s32 which) override;
@@ -167,6 +174,18 @@ public:
 
     bool isPushSpeedAboveThreshold() const {
         return field_0x44A4 > 0.05f;
+    }
+    static bool isHealthZero() {
+        return FileManager::GetInstance()->getCurrentHealth() == 0;
+    }
+    bool isDeadOrIncapacitated() const {
+        return isHealthZero() || checkFlags0x340(0x14);
+    }
+    bool isVineClimbAnimA() const {
+        return field_0x40FC == 0xAE || field_0x40FC == 0xAF;
+    }
+    bool isVineClimbAnimB() const {
+        return field_0x40FC == 0xB2 || field_0x40FC == 0xB3;
     }
     bool isSwimAnim() const {
         return field_0x40FC == 0x7B || field_0x40FC == 0x7C;
@@ -190,7 +209,8 @@ public:
     bool fn_8023B4B0();
     bool fn_8023B4C0();
     s32 fn_80201B10();
-    bool fn_801DCF20();
+    bool fn_801DCF20() const;
+    bool isNotUsingTwoHandedItem();
     bool fn_80209DD0();
     static bool isBow(u16);
     static bool IsGroundTypeVoid(u32);
@@ -211,7 +231,10 @@ public:
 protected:
     /* 0x137C */ ObjectArray mOwnedObjects;
     /* 0x147C */ ObjectArray mOwnedProjectiles;
-    /* 0x157C */ u8 _0x157C[0x16F0 - 0x157C];
+    /* 0x157C */ u8 _0x157C[0x169C - 0x157C];
+    /* 0x169C */ m3d::smdl_c mMdl_0x169C;
+    /* 0x16B8 */ m3d::smdl_c mMdl_0x16B8;
+    /* 0x16D4 */ m3d::smdl_c mMdl_0x16D4;
     /* 0x16F0 */ nw4r::g3d::ResFile mHeldResFile;
     /* 0x16F4 */ u8 _0x16F4[0x2654 - 0x16F4];
     /* 0x2654 */ dBgS_LinkAcch mAcch;
@@ -336,7 +359,8 @@ protected:
     /* 0x4A3A */ s16 field_0x4A3A;
     /* 0x4A3C */ u8 _0x4A3C[0x4A4C - 0x4A3C];
     /* 0x4A4C */ s32 field_0x4A4C;
-    /* 0x4A50 */ u8 _0x4A50[0x4A5C - 0x4A50];
+    /* 0x4A50 */ u8 _0x4A50[0x4A58 - 0x4A50];
+    /* 0x4A58 */ u32 field_0x4A58;
     /* 0x4A5C */ f32 field_0x4A5C;
     /* 0x4A60 */ u8 _0x4A60[0x4A88 - 0x4A60];
     /* 0x4A88 */ mVec3_c field_0x4A88;
