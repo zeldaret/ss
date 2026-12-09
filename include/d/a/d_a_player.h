@@ -6,6 +6,7 @@
 #include "d/a/d_a_item.h"
 #include "d/a/obj/d_a_obj_base.h"
 #include "d/col/c/c_bg_s_poly_info.h"
+#include "d/col/bg/d_bg_s_acch.h"
 #include "d/d_player_mdl.h"
 #include "m/m_angle.h"
 #include "m/m_color.h"
@@ -38,35 +39,54 @@ public:
     /* vt 0x030 */ virtual int preDraw() override;
 
     /* vt 0x080 */ virtual UNKWORD IfCurrentActionToActor(dAcBase_c *ac, UNKWORD action) override;
+    /* vt 0x084 */ virtual UNKWORD vt_0x084(dAcBase_c *ac, UNKWORD action) override;
     /* vt 0x088 */ virtual void set0x439F(dAcBase_c *ac, UNKWORD) override;
     /* vt 0x08C */ virtual void set0x43DE(s16) override;
+    /* vt 0x094 */ virtual void relatedToUsingItem0x11() override;
     /* vt 0x09C */ virtual bool isLiftingObject() override;
+    /* vt 0x0A0 */ virtual bool isThrowingOrRollingItem() override;
+    /* vt 0x0A4 */ virtual bool canThrowObject() override;
+    /* vt 0x0A8 */ virtual bool canRollObject() override;
     /* vt 0x0B0 */ virtual bool isCarryingBomb() override;
+    /* vt 0x0B4 */ virtual bool isPullingOutBomb() override;
     /* vt 0x0B8 */ virtual bool isUsingHarp() override;
     /* vt 0x0BC */ virtual void finishPlayingHarp(UNKWORD, f32) override;
     /* vt 0x0C0 */ virtual bool isUsingWhip() const override;
+    /* vt 0x0C4 */ virtual const mVec3_c *anotherThingWithWhip() override;
     /* vt 0x0C8 */ virtual mVec3_c *somethingWithWHip() override;
+    /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip(dAcObjBase_c *) override;
     /* vt 0x0D4 */ virtual f32 someFloatWithWhip() override;
+    /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe(dAcObjBase_c *, UNKWORD) override;
     /* vt 0x0F8 */ virtual mAng vt_0x0F8() override;
     /* vt 0x0FC */ virtual mAng vt_0x0FC() override;
     /* vt 0x100 */ virtual bool isCrawling() override;
     /* vt 0x104 */ virtual bool isUsingSword() override;
     /* vt 0x108 */ virtual bool isUsingMitts() override;
+    /* vt 0x10C */ virtual bool isUsingShield() override;
     /* vt 0x110 */ virtual dAcEnBase_c *getTargetedActor1() const override;
     /* vt 0x11C */ virtual dAcObjBase_c *checkBeetleActorReferences(s32) override;
     /* vt 0x120 */ virtual s32 getBeetleActorReferencesSize() override;
+    /* vt 0x124 */ virtual UNKWORD vt_0x124() override;
+    /* vt 0x128 */ virtual UNKWORD vt_0x128() override;
+    /* vt 0x12C */ virtual UNKWORD vt_0x12C() override;
     /* vt 0x130 */ virtual bool isBurning() override;
     /* vt 0x134 */ virtual bool isShocked() override;
     /* vt 0x138 */ virtual bool isCursed() override;
     /* vt 0x13C */ virtual bool isSmelly() override;
     /* vt 0x140 */ virtual void store2Floats0x4500(f32, f32) override;
     /* vt 0x148 */ virtual void applyDamageWithIFrames(dAcObjBase_c *, u8, UNKWORD) override;
+    /* vt 0x154 */ virtual UNKWORD vt_0x154() override;
+    /* vt 0x158 */ virtual cBgS_PolyInfo *vt_0x158() override;
+    /* vt 0x15C */ virtual const dAcObjBase_c *vt_0x15C() override;
+    /* vt 0x160 */ virtual f32 getYPos() override;
+    /* vt 0x164 */ virtual f32 vt_0x164() override;
     /* vt 0x168 */ virtual f32 getCurrentAnimFrame() const override;
     /* vt 0x16C */ virtual f32 getFloatIfStruggling() override;
     /* vt 0x170 */ virtual bool isSwimming() override;
     /* vt 0x174 */ virtual bool isGustBellowsBeingBlown() override;
     /* vt 0x178 */ virtual const mAng3_c &getPointedAngle() const override;
     /* vt 0x17C */ virtual const mVec3_c &getBellowsPosOrOtherVec3F() const override;
+    /* vt 0x180 */ virtual void setWindMillPos(mVec3_c *position) const override;
     /* vt 0x184 */ virtual bool isOffeset0x435eEqual0x20() override;
     /* vt 0x1A0 */ virtual f32 vt_0x1A0() override;
     /* vt 0x1A4 */ virtual const mVec3_c &vt_0x1A4() override;
@@ -80,6 +100,7 @@ public:
     /* vt 0x1CC */ virtual void unlinkActorRef1() override;
     /* vt 0x1D4 */ virtual bool isChargingWeapon() override;
     /* vt 0x1D8 */ virtual bool isWeaponChargedFully() override;
+    /* vt 0x1E0 */ virtual UNKWORD vt_0x1E0() override;
     /* vt 0x1E4 */ virtual dAcObjBase_c *checkRefArrayAtIndex(s32) override;
     /* vt 0x1E8 */ virtual s32 sizeOfActorRefs_16() override;
     /* vt 0x1F0 */ virtual UNKWORD vt_0x1F0() override;
@@ -93,6 +114,7 @@ public:
     /* vt 0x210 */ virtual bool isSlding2() override;
     /* vt 0x214 */ virtual UNKWORD vt_0x214() override;
     /* vt 0x218 */ virtual bool isinMpPosePower() override;
+    /* vt 0x21C */ virtual bool isPushingBlock() override;
     /* vt 0x220 */ virtual dAcObjBase_c *getRidingActor() override;
     /* vt 0x22C */ virtual dAcBase_c *getTurnableSwitch() override;
     /* vt 0x230 */ virtual UNKWORD vt_0x230() override;
@@ -102,9 +124,11 @@ public:
     /* vt 0x240 */ virtual f32 vt_0x240() override;
     /* vt 0x254 */ virtual bool isAttackingUnderground() override;
     /* vt 0x258 */ virtual mAng vt_0x258() const override;
+    /* vt 0x25C */ virtual UNKWORD vt_0x25C() override;
     /* vt 0x260 */ virtual f32 vt_0x260() const override;
     /* vt 0x264 */ virtual dAcBase_c *getGroosenatorIfIn() override;
     /* vt 0x268 */ virtual void setActorRef11(dAcObjBase_c *) override;
+    /* vt 0x26C */ virtual bool doesGameOver(s32) override;
     /* vt 0x274 */ virtual mAng vt_0x274() override;
     /* vt 0x278 */ virtual const mVec3_c &vt_0x278() const override;
     /* vt 0x27C */ virtual const mVec3_c &getSwordPos() const override;
@@ -131,13 +155,19 @@ public:
     /* vt 0x2DC */ virtual f32 getShieldRegenProgressMaybe(s32) override;
     /* vt 0x2E0 */ virtual void transformBackbone1(nw4r::g3d::WorldMtxManip *) override;
     /* vt 0x2F0 */ virtual bool isMPPose() override;
+    /* vt 0x2F4 */ virtual bool isOnTightRope() override;
+    /* vt 0x300 */ virtual bool canBlockAttack() override;
     /* vt 0x304 */ virtual const mVec3_c &vt_0x304() const override;
     /* vt 0x308 */ virtual mAng getArmZRot(s32 which) override;
+    /* vt 0x30C */ virtual void vt_0x30C(mVec3_c &res) override;
 
     /* vt 0x310 */ virtual UNKWORD vt_0x310();
     /* vt 0x314 */ virtual UNKWORD vt_0x314();
     /* vt 0x318 */ virtual UNKWORD vt_0x318();
 
+    bool isPushSpeedAboveThreshold() const {
+        return field_0x44A4 > 0.05f;
+    }
     bool isSwimAnim() const {
         return field_0x40FC == 0x7B || field_0x40FC == 0x7C;
     }
@@ -148,6 +178,22 @@ public:
     bool isInPickingUpAnimation();
     void handleGameover(s32, s32);
     void applyDamage(dAcObjBase_c *, u8, UNKWORD, UNKWORD, UNKWORD);
+    bool isInTakingOutAnim();
+    bool isInThrowingAnimation();
+    bool isRollingItem();
+    s32 getHeightStateForHeldItem(f32);
+    void grabWhippedObject(dAcObjBase_c *);
+    void somethingAttachedClaws(dAcObjBase_c *);
+    void fn_801F8590(UNKWORD);
+    void doRoll(s32);
+    void useItem(s32, s32);
+    bool fn_8023B4B0();
+    bool fn_8023B4C0();
+    s32 fn_80201B10();
+    bool fn_801DCF20();
+    bool fn_80209DD0();
+    static bool isBow(u16);
+    static bool IsGroundTypeVoid(u32);
     void fn_801E4C60();
 
     struct ObjectArray {
@@ -167,7 +213,9 @@ protected:
     /* 0x147C */ ObjectArray mOwnedProjectiles;
     /* 0x157C */ u8 _0x157C[0x16F0 - 0x157C];
     /* 0x16F0 */ nw4r::g3d::ResFile mHeldResFile;
-    /* 0x16F4 */ u8 _0x16F4[0x37B0 - 0x16F4];
+    /* 0x16F4 */ u8 _0x16F4[0x2654 - 0x16F4];
+    /* 0x2654 */ dBgS_LinkAcch mAcch;
+    /* 0x2A04 */ u8 _0x2A04[0x37B0 - 0x2A04];
     /* 0x37B0 */ dAcRef_c<dAcObjBase_c> mActorRef_0x37B0;
     /* 0x37BC */ dAcRef_c<dAcObjBase_c> mActorRef1;
     /* 0x37C8 */ dAcRef_c<dAcObjBase_c> mBeetleRef; // TODO - different template type
@@ -200,7 +248,9 @@ protected:
     /* 0x434E */ u8 field_0x434E;
     /* 0x434F */ u8 _0x434F[0x435E - 0x434F];
     /* 0x435E */ u8 field_0x435E;
-    /* 0x435F */ u8 _0x435F[0x436F - 0x435F];
+    /* 0x435F */ u8 _0x435F[0x4364 - 0x435F];
+    /* 0x4364 */ u8 field_0x4364;
+    /* 0x4365 */ u8 _0x4365[0x436F - 0x4365];
     /* 0x436F */ u8 field_0x436F[8]; // indexed by pouch slot
     /* 0x4377 */ u8 _0x4377[0x437B - 0x4377];
     /* 0x437B */ u8 field_0x437B;
@@ -213,7 +263,8 @@ protected:
     /* 0x439F */ u8 field_0x439F;
     /* 0x43A0 */ u8 _0x43A0[0x43CA - 0x43A0];
     /* 0x43CA */ u16 mCurrentItem; // 5: Gust Bellows, 6: Whip, 7: Mitts, 8: Bug Net, 9: Harp, 0xD: Bottle, 0x11: Sword
-    /* 0x43CC */ u8 _0x43CC[0x43DA - 0x43CC];
+    /* 0x43CC */ u16 field_0x43CC;
+    /* 0x43CE */ u8 _0x43CE[0x43DA - 0x43CE];
     /* 0x43DA */ s16 field_0x43DA;
     /* 0x43DC */ s16 field_0x43DC;
     /* 0x43DE */ s16 field_0x43DE;
@@ -236,9 +287,12 @@ protected:
     /* 0x4456 */ mAng field_0x4456[2];
     /* 0x445A */ u8 _0x445A[0x4462 - 0x445A];
     /* 0x4462 */ mAng field_0x4462;
-    /* 0x4464 */ u8 _0x4464[0x4498 - 0x4464];
+    /* 0x4464 */ u8 _0x4464[0x4480 - 0x4464];
+    /* 0x4480 */ u32 mGroundType;
+    /* 0x4484 */ u8 _0x4484[0x4498 - 0x4484];
     /* 0x4498 */ u32 mStamina; // 0 - STAMINA_MAX
-    /* 0x449C */ u8 _0x449C[0x44A8 - 0x449C];
+    /* 0x449C */ u8 _0x449C[0x44A4 - 0x449C];
+    /* 0x44A4 */ f32 field_0x44A4;
     /* 0x44A8 */ f32 field_0x44A8;
     /* 0x44AC */ u8 _0x44AC[0x44B8 - 0x44AC];
     /* 0x44B8 */ f32 field_0x44B8;
@@ -246,12 +300,19 @@ protected:
     /* 0x44C8 */ f32 field_0x44C8;
     /* 0x44CC */ u8 _0x44CC[0x44E0 - 0x44CC];
     /* 0x44E0 */ f32 field_0x44E0;
-    /* 0x44E4 */ u8 _0x44E4[0x4500 - 0x44E4];
+    /* 0x44E4 */ u8 _0x44E4[0x44F4 - 0x44E4];
+    /* 0x44F4 */ f32 field_0x44F4;
+    /* 0x44F8 */ u8 _0x44F8[0x4500 - 0x44F8];
     /* 0x4500 */ f32 field_0x4500;
     /* 0x4504 */ f32 field_0x4504;
-    /* 0x4508 */ u8 _0x4508[0x4564 - 0x4508];
+    /* 0x4508 */ u8 _0x4508[0x450C - 0x4508];
+    /* 0x450C */ f32 field_0x450C;
+    /* 0x4510 */ u8 _0x4510[0x4564 - 0x4510];
     /* 0x4564 */ f32 field_0x4564;
-    /* 0x4568 */ u8 _0x4568[0x46A4 - 0x4568];
+    /* 0x4568 */ u8 _0x4568[0x459C - 0x4568];
+    /* 0x459C */ mVec3_c field_0x459C;
+    /* 0x45A8 */ mVec3_c field_0x45A8;
+    /* 0x45B4 */ u8 _0x45B4[0x46A4 - 0x45B4];
     /* 0x46A4 */ mVec3_c mSwordPos;
     /* 0x46B0 */ mVec3_c field_0x46B0;
     /* 0x46BC */ u8 _0x46BC[0x4740 - 0x46BC];
@@ -285,15 +346,21 @@ protected:
     /* 0x4BFC */ u8 field_0x4BFC;
     /* 0x4BFD */ u8 _0x4BFD[0x4C00 - 0x4BFD];
     /* 0x4C00 */ s16 field_0x4C00;
-    /* 0x4C02 */ u8 _0x4C02[0x4C0E - 0x4C02];
+    /* 0x4C02 */ u8 _0x4C02[0x4C0A - 0x4C02];
+    /* 0x4C0A */ s16 field_0x4C0A;
+    /* 0x4C0C */ u8 _0x4C0C[0x4C0E - 0x4C0C];
     /* 0x4C0E */ s16 field_0x4C0E;
     /* 0x4C10 */ u8 _0x4C10[0x4C18 - 0x4C10];
     /* 0x4C18 */ mAng3_c mPointedAngle;
     /* 0x4C1E */ u8 _0x4C1E[0x4C48 - 0x4C1E];
     /* 0x4C48 */ mVec3_c field_0x4C48;
-    /* 0x4C54 */ u8 _0x4C54[0x4C78 - 0x4C54];
+    /* 0x4C54 */ u8 _0x4C54[0x4C60 - 0x4C54];
+    /* 0x4C60 */ mVec3_c mWindMillPos;
+    /* 0x4C6C */ u8 _0x4C6C[0x4C78 - 0x4C6C];
     /* 0x4C78 */ f32 field_0x4C78;
-    /* 0x4C7C */ u8 _0x4C7C[0x5000 - 0x4C7C];
+    /* 0x4C7C */ u8 _0x4C7C[0x4C98 - 0x4C7C];
+    /* 0x4C98 */ dAcObjBase_c *field_0x4C98; // whipped or clawshot target
+    /* 0x4C9C */ u8 _0x4C9C[0x5000 - 0x4C9C];
     /* 0x5000 */ m3d::blineMat_c *mWhipLine;
 
 public:

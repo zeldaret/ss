@@ -9,6 +9,7 @@
 class dAcEnBase_c;
 class dAcOFairy_c;
 class dAcBomb_c;
+class cBgS_PolyInfo;
 
 // Does this one have a vtable?
 // Name unknown
@@ -73,13 +74,13 @@ public:
     /* vt 0x0CC */ virtual bool isWhipOnObject() {
         return false;
     }
-    /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip() {
+    /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip(dAcObjBase_c *) {
         return false;
     }
     /* vt 0x0D4 */ virtual f32 someFloatWithWhip() {
         return 0.0f;
     }
-    /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe() {
+    /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe(dAcObjBase_c *, UNKWORD) {
         return 0;
     }
     /* vt 0x0DC */ virtual UNKWORD vt_0x0DC(dAcBase_c *, mVec3_c &) {
@@ -175,11 +176,11 @@ public:
     /* vt 0x154 */ virtual UNKWORD vt_0x154() {
         return 0;
     }
-    /* vt 0x158 */ virtual UNKWORD vt_0x158() {
-        return 0;
+    /* vt 0x158 */ virtual cBgS_PolyInfo *vt_0x158() {
+        return nullptr;
     }
-    /* vt 0x15C */ virtual UNKWORD vt_0x15C() {
-        return 0;
+    /* vt 0x15C */ virtual const dAcObjBase_c *vt_0x15C() {
+        return nullptr;
     }
     /* vt 0x160 */ virtual f32 getYPos() {
         return mPosition.y;
@@ -374,7 +375,7 @@ public:
         return 0;
     }
     /* vt 0x268 */ virtual void setActorRef11(dAcObjBase_c *) {}
-    /* vt 0x26C */ virtual bool doesGameOver() {
+    /* vt 0x26C */ virtual bool doesGameOver(s32) {
         return true;
     }
     /* vt 0x270 */ virtual void triggerExitRelated(UNKWORD sceneLink, UNKWORD pathIdx, UNKWORD sceneType) {}

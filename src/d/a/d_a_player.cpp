@@ -4,6 +4,7 @@
 #include "d/a/d_a_base.h"
 #include "d/a/obj/d_a_obj_base.h"
 #include "d/a/obj/d_a_obj_bomb.h"
+#include "d/col/bg/d_bg_s.h"
 #include "f/f_profile.h"
 #include "f/f_profile_name.h"
 #include "m/m3d/m_bline.h"
@@ -797,4 +798,223 @@ void dAcPy_c::setActorRef9(dAcObjBase_c *pActor) {
 
 f32 dAcPy_c::getShieldRegenProgressMaybe(s32 slot) {
     return 1.0f - (1.0f / 90.0f) * field_0x436F[slot];
+}
+
+UNKWORD dAcPy_c::vt_0x084(dAcBase_c *ac, UNKWORD action) {
+    if (mActorRef_0x3810.get() == ac) {
+        field_0x439F = 0;
+        mActorRef_0x3810.unlink();
+        return 1;
+    }
+    if (IfCurrentActionToActor(ac, action)) {
+        field_0x4A4C = -1;
+        return 1;
+    }
+    return 0;
+}
+
+void dAcPy_c::relatedToUsingItem0x11() {
+    mSwordAndMoreStates &= ~0x10000;
+    if (!isInEvent()) {
+        doRoll(0);
+    }
+    useItem(0x11, 0);
+}
+
+bool dAcPy_c::isThrowingOrRollingItem() {
+    bool ret = false;
+    if (isInThrowingAnimation() || isRollingItem()) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::canThrowObject() {
+    bool ret = false;
+    if (mCarriedActorRef.get() != nullptr && getHeightStateForHeldItem(field_0x44F4) == 0) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::canRollObject() {
+    bool ret = false;
+    if (mCarriedActorRef.get() != nullptr && getHeightStateForHeldItem(field_0x44F4) == 2) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::isPullingOutBomb() {
+    bool ret = false;
+    if (isInTakingOutAnim() && field_0x43CC == 0) {
+        ret = true;
+    }
+    return ret;
+}
+
+const mVec3_c *dAcPy_c::anotherThingWithWhip() {
+    if (mCurrentItem == 6) {
+        return &mWhipLine->getLine(0)->mpPathArr[99];
+    }
+    return nullptr;
+}
+
+bool dAcPy_c::tryGrabItemWithWhip(dAcObjBase_c *pObj) {
+    if (mCurrentItem == 6 && field_0x4C98 == nullptr && pObj != nullptr) {
+        grabWhippedObject(pObj);
+        return true;
+    }
+    return false;
+}
+
+UNKWORD dAcPy_c::getItemFromClawshotsMaybe(dAcObjBase_c *pObj, UNKWORD arg) {
+    if ((s32)mCurrentItem == 2 && field_0x4C0A == 6 && field_0x4C98 == pObj) {
+        somethingAttachedClaws(pObj);
+        fn_801F8590(arg);
+        return 1;
+    }
+    return 0;
+}
+
+bool dAcPy_c::isUsingShield() {
+    bool ret = false;
+    if (mCurrentAction == 0x49 || canBlockAttack()) {
+        ret = true;
+    }
+    return ret;
+}
+
+UNKWORD dAcPy_c::vt_0x124() {
+    // NONMATCHING - regalloc
+    return fn_8023B4C0() || ((field_0x4364 >> 2) & 1) || nw4r::math::VEC3LenSq(field_0x459C) > 4.0f;
+}
+
+UNKWORD dAcPy_c::vt_0x128() {
+    // NONMATCHING - regalloc
+    return fn_8023B4B0() || nw4r::math::VEC3LenSq(field_0x45A8) > 4.0f;
+}
+
+UNKWORD dAcPy_c::vt_0x12C() {
+    UNKWORD count = 0;
+    if (vt_0x128()) {
+        count = 1;
+    }
+    if (vt_0x124()) {
+        count++;
+    }
+    return count;
+}
+
+UNKWORD dAcPy_c::vt_0x154() {
+    bool ret = false;
+    if (mAcch.ChkGndHit() && !IsGroundTypeVoid(mGroundType)) {
+        ret = true;
+    }
+    return ret;
+}
+
+cBgS_PolyInfo *dAcPy_c::vt_0x158() {
+    return &static_cast<cBgS_PolyInfo &>(mAcch.GetGnd());
+}
+
+const dAcObjBase_c *dAcPy_c::vt_0x15C() {
+    if (fn_801DCF20()) {
+        return dBgS::GetInstance()->GetActorPointer(mAcch.GetGnd());
+    }
+    return nullptr;
+}
+
+f32 dAcPy_c::getYPos() {
+    return mAcch.GetGroundH();
+}
+
+f32 dAcPy_c::vt_0x164() {
+    if (checkActionFlags(FLG0_SWING_ROPE | FLG0_HANGING_LEDGE)) {
+        return field_0x450C;
+    }
+    return mAcch.GetGroundH();
+}
+
+void dAcPy_c::setWindMillPos(mVec3_c *position) const {
+    if (mCurrentItem != 5) {
+        return;
+    }
+    if (!checkActionFlagsCont(0x100)) {
+        return;
+    }
+    dAcPy_c *self = const_cast<dAcPy_c *>(this);
+    self->mWindMillPos = *position;
+    self->field_0x360 |= 0x1000;
+    self->field_0x44A8 = 0.0f;
+}
+
+UNKWORD dAcPy_c::vt_0x1E0() {
+    bool ret = false;
+    if (isBow(mCurrentItem) && field_0x4C0A == 0 && fn_80209DD0()) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::isPushingBlock() {
+    bool ret = false;
+    bool pushing = false;
+    if (mCurrentAction == 0x6C && isPushSpeedAboveThreshold()) {
+        pushing = true;
+    }
+    if (pushing && fn_80201B10() != 1) {
+        ret = true;
+    }
+    return ret;
+}
+
+UNKWORD dAcPy_c::vt_0x25C() {
+    bool ret = false;
+    if (fn_801DCF20() && dBgS::GetInstance()->ChkMoveBG(mAcch.GetGnd(), true)) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::doesGameOver(s32 arg) {
+    if (!checkFlags0x340(0x4000)) {
+        someFlags_0x340 |= 0x2;
+        handleGameover(0, arg);
+    }
+    return true;
+}
+
+bool dAcPy_c::isOnTightRope() {
+    // NONMATCHING - regalloc
+    bool onRope = false;
+    bool notMounting = false;
+    bool ret = false;
+    if (checkActionFlags(FLG0_TIGHT_ROPE) && checkActionFlags(FLG0_HANGING_ITEM)) {
+        onRope = true;
+    }
+    if (onRope && field_0x40FC != 0x16A) {
+        notMounting = true;
+    }
+    if (notMounting && field_0x40FC != 0x16B) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::canBlockAttack() {
+    bool ret = false;
+    if (checkSwordAndMoreStates(SHIELD_OUT) && !isInEvent() && !(field_0x360 & 0x4) && mCurrentAction != 0x48 &&
+        mCurrentAction != 0x33) {
+        ret = true;
+    }
+    return ret;
+}
+
+void dAcPy_c::vt_0x30C(mVec3_c &res) {
+    if (someFlags_0x358 & 0x8) {
+        res.set(1.3f, 0.0f, 0.3f);
+    } else {
+        res.set(1.0f, 0.0f, 0.3f);
+    }
 }
