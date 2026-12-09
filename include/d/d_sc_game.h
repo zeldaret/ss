@@ -243,6 +243,13 @@ public:
     static bool sDoSomethingWithFileAOnTransition;
     static bool sPreventClearingSomeFlag;
 
+    void saveLinkState(f32 speed, s32 stamina, s32 item, s32 action) {
+        mInitialSpeedAfterLoadZone = speed;
+        mStaminaAmount = stamina;
+        mItemToUseOnReload = item;
+        mActionIndex = action;
+    }
+
 protected:
     static u32 sUpdateFrameCount;
     static u8 sCurrentLayer;

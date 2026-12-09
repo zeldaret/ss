@@ -200,6 +200,10 @@ public:
         return field_0x57A2;
     }
 
+    void setField_0x57A2(bool val) {
+        field_0x57A2 = val;
+    }
+
     u8 getField_0x5794() const {
         return field_0x5794;
     }

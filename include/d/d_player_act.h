@@ -9,6 +9,7 @@
 class dAcEnBase_c;
 class dAcOFairy_c;
 class dAcBomb_c;
+class cBgS_PolyInfo;
 
 // Does this one have a vtable?
 // Name unknown
@@ -27,7 +28,7 @@ public:
         return 0;
     }
     /* vt 0x088 */ virtual void set0x439F(dAcBase_c *ac, UNKWORD) {}
-    /* vt 0x08C */ virtual void set0x43DE() {}
+    /* vt 0x08C */ virtual void set0x43DE(s16) {}
     /* vt 0x090 */ virtual f32 vt_0x090() {
         return 0.0f;
     }
@@ -48,8 +49,8 @@ public:
     /* vt 0x0A8 */ virtual bool canRollObject() {
         return false;
     }
-    /* vt 0x0AC */ virtual UNKWORD vt_0x0AC() {
-        return 0;
+    /* vt 0x0AC */ virtual mVec3_c *vt_0x0AC() {
+        return nullptr;
     }
     /* vt 0x0B0 */ virtual bool isCarryingBomb() {
         return false;
@@ -60,26 +61,26 @@ public:
     /* vt 0x0B8 */ virtual bool isUsingHarp() {
         return false;
     }
-    /* vt 0x0BC */ virtual void finishPlayingHarp() {}
+    /* vt 0x0BC */ virtual void finishPlayingHarp(UNKWORD, f32) {}
     /* vt 0x0C0 */ virtual bool isUsingWhip() const {
         return false;
     }
     /* vt 0x0C4 */ virtual const mVec3_c *anotherThingWithWhip() {
         return nullptr;
     }
-    /* vt 0x0C8 */ virtual bool somethingWithWHip() {
-        return false;
+    /* vt 0x0C8 */ virtual mVec3_c *somethingWithWHip() {
+        return nullptr;
     }
     /* vt 0x0CC */ virtual bool isWhipOnObject() {
         return false;
     }
-    /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip() {
+    /* vt 0x0D0 */ virtual bool tryGrabItemWithWhip(dAcObjBase_c *) {
         return false;
     }
     /* vt 0x0D4 */ virtual f32 someFloatWithWhip() {
         return 0.0f;
     }
-    /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe() {
+    /* vt 0x0D8 */ virtual UNKWORD getItemFromClawshotsMaybe(dAcObjBase_c *, UNKWORD) {
         return 0;
     }
     /* vt 0x0DC */ virtual UNKWORD vt_0x0DC(dAcBase_c *, mVec3_c &) {
@@ -163,11 +164,11 @@ public:
     /* vt 0x13C */ virtual bool isSmelly() {
         return 0;
     }
-    /* vt 0x140 */ virtual void store2Floats0x4500() {}
+    /* vt 0x140 */ virtual void store2Floats0x4500(f32, f32) {}
     /* vt 0x144 */ virtual bool setActorLinkToSomething() {
         return true;
     }
-    /* vt 0x148 */ virtual void applyDamageWithIFrames() {}
+    /* vt 0x148 */ virtual void applyDamageWithIFrames(dAcObjBase_c *, u8, UNKWORD) {}
     /* vt 0x14C */ virtual void vt_0x14C() {}
     /* vt 0x150 */ virtual bool hasLessThanQuarterHealth(bool) {
         return false;
@@ -175,11 +176,11 @@ public:
     /* vt 0x154 */ virtual UNKWORD vt_0x154() {
         return 0;
     }
-    /* vt 0x158 */ virtual UNKWORD vt_0x158() {
-        return 0;
+    /* vt 0x158 */ virtual cBgS_PolyInfo *vt_0x158() {
+        return nullptr;
     }
-    /* vt 0x15C */ virtual UNKWORD vt_0x15C() {
-        return 0;
+    /* vt 0x15C */ virtual const dAcObjBase_c *vt_0x15C() {
+        return nullptr;
     }
     /* vt 0x160 */ virtual f32 getYPos() {
         return mPosition.y;
@@ -247,7 +248,7 @@ public:
     /* vt 0x1B4 */ virtual bool isByte0x434eEqual7() {
         return false;
     }
-    /* vt 0x1B8 */ virtual void canHandleGameOver() {}
+    /* vt 0x1B8 */ virtual void canHandleGameOver(u8, u8, bool) {}
     /* vt 0x1BC */ virtual dAcObjBase_c *getBeetleHeldActor() {
         return 0;
     }
@@ -256,7 +257,7 @@ public:
     /* vt 0x1C0 */ virtual dAcObjBase_c *getBeetleInFlight() const {
         return nullptr;
     }
-    /* vt 0x1C4 */ virtual UNKWORD getActorInActorRef1() {
+    /* vt 0x1C4 */ virtual dAcObjBase_c *getActorInActorRef1() {
         return 0;
     }
     /* vt 0x1C8 */ virtual bool doesActorRef1Exist() {
@@ -278,7 +279,7 @@ public:
     /* vt 0x1E0 */ virtual UNKWORD vt_0x1E0() {
         return 0;
     }
-    /* vt 0x1E4 */ virtual dAcObjBase_c *checkRefArrayAtIndex() {
+    /* vt 0x1E4 */ virtual dAcObjBase_c *checkRefArrayAtIndex(s32) {
         return nullptr;
     }
     /* vt 0x1E8 */ virtual s32 sizeOfActorRefs_16() {
@@ -332,17 +333,17 @@ public:
     /* vt 0x228 */ virtual dAcObjBase_c *getRidingMinecartActor() const {
         return 0;
     }
-    /* vt 0x22C */ virtual UNKWORD getTurnableSwitch() {
+    /* vt 0x22C */ virtual dAcBase_c *getTurnableSwitch() {
         return 0;
     }
     /* vt 0x230 */ virtual UNKWORD vt_0x230() {
         return 0;
     }
-    /* vt 0x234 */ virtual UNKWORD vt_0x234() {
+    /* vt 0x234 */ virtual dAcBase_c *vt_0x234() {
         return 0;
     }
-    /* vt 0x238 */ virtual void setVecIfInFreeFall() {}
-    /* vt 0x23C */ virtual void setActorRef10() {}
+    /* vt 0x238 */ virtual void setVecIfInFreeFall(const mVec3_c &) {}
+    /* vt 0x23C */ virtual void setActorRef10(dAcBase_c *, const mVec3_c &) {}
     /* vt 0x240 */ virtual f32 vt_0x240() {
         return 0.0f;
     }
@@ -370,11 +371,11 @@ public:
     /* vt 0x260 */ virtual f32 vt_0x260() const {
         return 1.0f;
     }
-    /* vt 0x264 */ virtual UNKWORD getGroosenatorIfIn() {
+    /* vt 0x264 */ virtual dAcBase_c *getGroosenatorIfIn() {
         return 0;
     }
-    /* vt 0x268 */ virtual void setActorRef11() {}
-    /* vt 0x26C */ virtual bool doesGameOver() {
+    /* vt 0x268 */ virtual void setActorRef11(dAcObjBase_c *) {}
+    /* vt 0x26C */ virtual bool doesGameOver(s32) {
         return true;
     }
     /* vt 0x270 */ virtual void triggerExitRelated(UNKWORD sceneLink, UNKWORD pathIdx, UNKWORD sceneType) {}
@@ -419,7 +420,7 @@ public:
     /* vt 0x2AC */ virtual void vt_0x2AC() {}
     /* vt 0x2B0 */ virtual void vt_0x2B0() {}
     /* vt 0x2B4 */ virtual void triggerMoveEventMaybe(u32, u32, u32, const mVec3_c *, const mAng &, u32, u32) {}
-    /* vt 0x2B8 */ virtual void setActorRef9() {}
+    /* vt 0x2B8 */ virtual void setActorRef9(dAcObjBase_c *) {}
     /* vt 0x2BC */ virtual void unlinkActorRef9() {}
     /* vt 0x2C0 */ virtual bool vt_0x2C0() {
         return true;
@@ -442,7 +443,7 @@ public:
     /* vt 0x2D8 */ virtual bool isUsingBottle() const {
         return false;
     }
-    /* vt 0x2DC */ virtual f32 getShieldRegenProgressMaybe() {
+    /* vt 0x2DC */ virtual f32 getShieldRegenProgressMaybe(s32) {
         return 0.0f;
     }
 
@@ -653,7 +654,7 @@ public:
     // Checks through beetle actor references and
     static dAcBomb_c *getBombWithinRadius(dAcBase_c *, const mVec3_c &, f32);
 
-    static bool isInEvent();
+    bool isInEvent();
     bool isAttackingLeft() const;
     bool isAttackingRight() const;
     bool isAttackingDown() const;

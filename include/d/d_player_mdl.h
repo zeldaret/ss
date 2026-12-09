@@ -64,6 +64,10 @@ public:
         return mCallback.getNodeResult(node);
     }
 
+    f32 getCalcRatio0x10() const {
+        return mCallback.getCalcRatio().get0x10();
+    }
+
     void setSoundRelated(u16 id, void *data) {
         field_0x5A = id;
         mpSoundData = data;
@@ -749,7 +753,8 @@ public:
     static void allocFrmHeap(mHeapAllocator_c *allocator, u32 size, const char *name);
     void allocExternalDataBuffers();
     void initModelHeaps();
-    void updateSwordShieldModelsIfNeeded();
+    // The parameter is unused, but dAcPy_c::actorExecute passes &mEyeCallback
+    void updateSwordShieldModelsIfNeeded(void *);
     m3d::anmTexSrt_c *createAnmTexSrt(const char *resName, m3d::bmdl_c &mdl);
 
     static bool createGenericMdl(nw4r::g3d::ResMdl resMdl, m3d::mdl_c &mdl, mAllocator_c *alloc, u32 bufferOption);

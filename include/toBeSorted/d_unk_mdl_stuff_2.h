@@ -75,6 +75,25 @@ protected:
     /* 0x30 */ mMtx_c *mpTransforms;
 };
 
+// Draws each instance of the shape at its own position, rotation and scale. The name is a placeholder.
+class dShpProc2_c : public dShpProcBase_c {
+public:
+    virtual ~dShpProc2_c() {}
+    /* vt 0x18 */ virtual void drawOpa() override {
+        draw();
+    }
+    /* vt 0x1C */ virtual void drawXlu() override {
+        draw();
+    }
+
+    void draw();
+
+protected:
+    /* 0x30 */ mVec3_c *mpPositions;
+    /* 0x34 */ mAng3_c *mpRotations;
+    /* 0x38 */ mVec3_c *mpScales;
+};
+
 class dLOD_c {
 public:
     class mdl_c {
