@@ -47,6 +47,8 @@ public:
     void prepareBgm();
 
     void setOverrideBgmId(u32 id);
+    void fn_80372C50(u32 flag); // sets a flag (0x1000 while the B_BIGBOSS rushes)
+    void fn_80372CE0(u32 flag); // clears it
     void activateOverrideBgmId();
 
     void onTgSndAreaMgFlagsChange(u32 newFlags, u32 oldFlags);

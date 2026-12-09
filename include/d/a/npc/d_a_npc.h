@@ -408,8 +408,8 @@ public:
         return 0;
     }
     /* vt 0x11C */ virtual void acNpc_vt_0x11C();
-    /* vt 0x120 */ virtual void acNpc_vt_0x120() {}
-    /* vt 0x124 */ virtual void acNpc_vt_0x124() {}
+    /* vt 0x120 */ virtual void acNpc_vt_0x120(s32, s32) {}
+    /* vt 0x124 */ virtual void acNpc_vt_0x124(s32, s32) {}
     /* vt 0x128 */ virtual int acNpc_vt_0x128() {
         return 0;
     }

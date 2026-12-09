@@ -117,6 +117,10 @@ public:
         return field_0x8898;
     }
 
+    const GXTexObj *getShadowTex() const {
+        return mpShadowTex;
+    }
+
     bool checkFlag0x88A0(u32 flag) const {
         return (field_0x88A0 & flag) != 0;
     }
@@ -261,7 +265,7 @@ private:
     u8 ___[390];
     /* 0x8898 */ EGG::CpuTexture *field_0x8898;
 
-    u8 _0x889C[4];
+    /* 0x889C */ GXTexObj *mpShadowTex;
 
     /* 0x88A0 */ u32 field_0x88A0;
     /* 0x88A4 */ SizedString<16> mDemoName;
