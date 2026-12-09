@@ -104,6 +104,10 @@ private:
 
 class dLytMeterMinusBtn_c : public d2d::dSubPane {
 public:
+    void setField_0x4EB8(u8 val) {
+        field_0x4EB8 = val;
+    }
+
     dLytMeterMinusBtn_c() : mStateMgr(*this) {}
     virtual bool build(d2d::ResAccIf_c *resAcc) override;
     virtual bool remove() override;

@@ -64,6 +64,10 @@ public:
         return mCallback.getNodeResult(node);
     }
 
+    f32 getCalcRatio0x10() const {
+        return mCallback.getCalcRatio().get0x10();
+    }
+
     void setSoundRelated(u16 id, void *data) {
         field_0x5A = id;
         mpSoundData = data;

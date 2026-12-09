@@ -48,6 +48,10 @@ public:
             return &mpNodes[node];
         }
 
+        const calcRatio_c &getCalcRatio() const {
+            return mCalcRatio;
+        }
+
     protected:
         /* 0x04 */ calcRatio_c mCalcRatio;
         /* 0x20 */ int mNumNode;

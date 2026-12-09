@@ -654,7 +654,7 @@ public:
     // Checks through beetle actor references and
     static dAcBomb_c *getBombWithinRadius(dAcBase_c *, const mVec3_c &, f32);
 
-    static bool isInEvent();
+    bool isInEvent();
     bool isAttackingLeft() const;
     bool isAttackingRight() const;
     bool isAttackingDown() const;

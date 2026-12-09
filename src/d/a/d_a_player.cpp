@@ -8,11 +8,14 @@
 #include "d/a/obj/d_a_obj_bomb.h"
 #include "d/a/obj/d_a_obj_boomerang.h"
 #include "d/col/bg/d_bg_s.h"
+#include "d/d_cs_game.h"
 #include "d/d_gfx.h"
 #include "d/d_sc_game.h"
+#include "d/lyt/meter/d_lyt_meter.h"
 #include "f/f_profile.h"
 #include "f/f_profile_name.h"
 #include "m/m3d/m_bline.h"
+#include "s/s_Math.h"
 #include "toBeSorted/minigame_mgr.h"
 
 #include <stddef.h>
@@ -1227,4 +1230,410 @@ dAcObjBase_c *dAcPy_c::getRidingMinecartActor() const {
 
 bool dAcPy_c::isOnVines() {
     return (mCurrentAction == 0x27 && isVineClimbAnimA()) || (mCurrentAction == 0x28 && isVineClimbAnimB());
+}
+
+static inline bool hasEventNumber(ActorEventRelated &event) {
+    return event.getSomeEventRelatedNumber() != -1;
+}
+
+int dAcPy_c::actorExecute() {
+    field_0x49E0 = 0;
+    if (checkModelUpdateFlag(0x80)) {
+        fn_801E67C0();
+    } else if (checkModelUpdateFlag(0x10000)) {
+        fn_801E4C60();
+    }
+    updateSwordShieldModelsIfNeeded();
+    field_0x434F = 0;
+    dLytMeter_c::setItemSelect0x75A2(false);
+    dLytMeter_c::setField_0x13B58(8);
+    dLytMeter_c::setMinusBtnField_0x4EB8(0);
+    dLytMeter_c::GetInstance()->fn_800D9710();
+    dLytMeter_c::setDowsingField_0x5505(0);
+    if (checkActionFlags(0x30000)) {
+        mRotation.y = field_0x4428;
+    }
+    dCsGame_c::GetInstance()->offNextCursor();
+    fn_8023B140();
+    field_0x4638 = mPosition;
+
+    if (((mCurrentAction != 0x7B && !checkActionFlags(0xC30802)) || mCurrentAction == 0x1F) &&
+        mAcch.GetGroundH() != -1000000000.0f && fn_801DCF80(static_cast<const dBgS_Acch &>(mAcch).GetGnd())) {
+        bool gndHit = mAcch.ChkGndHit();
+        f32 prevY = mPosition.y;
+        dBgS::GetInstance()->MoveBgCrrPos(mAcch.GetGnd(), gndHit, &mPosition, &mAngle, &mRotation, false, false);
+        f32 dy = mPosition.y - prevY;
+        field_0x47E8[0].y += dy;
+        field_0x47E8[1].y += dy;
+        field_0x47E8[2].y += dy;
+        field_0x47E8[3].y += dy;
+    }
+
+    if (checkActionFlags(0xC70C52)) {
+        someFlags_0x354 |= 0x10000;
+    }
+
+    field_0x4614 = mOldPosition;
+    field_0x4424 = mRotation.y;
+    field_0x4422 = field_0x441E;
+    field_0x44A0 = field_0x44A4;
+    field_0x46EC = field_0x46E0;
+    field_0x4550 = field_0x454C;
+    field_0x454C = mMainMdl.getCalcRatio0x10();
+    if (checkFaceUpdateFlags(0x4000)) {
+        mAttackDirection = 0;
+        mSpecificAttackDirection = 0;
+        offFaceUpdateFlags(0x4000);
+    }
+
+    field_0x43D8 = field_0x43D6;
+    field_0x43D6 = 0;
+    field_0x438E = 2;
+    field_0x43B0 = mPolyAttr0;
+    field_0x4400 = field_0x43FE;
+    field_0x43FE = -1;
+    field_0x4404 = field_0x4402;
+    field_0x4402 = -1;
+    field_0x4408 = field_0x4406;
+    field_0x4406 = -1;
+    field_0x440C = field_0x440A;
+    field_0x440A = -1;
+    field_0x4410 = field_0x440E;
+    field_0x440E = -1;
+    field_0x4414 = field_0x4412;
+    field_0x4412 = -1;
+    field_0x435E = 0x24;
+    fn_80242630(1, 0x5E, 0);
+    field_0x4390 = field_0x434C;
+    field_0x434C = 0;
+    findActorsToInteract();
+    handlesEvents();
+    handlesInputMaybe();
+    if (fn_80240010()) {
+        field_0x4426 = mRotation.y;
+    }
+    field_0x43B4 = field_0x43B3;
+    field_0x43B3 = 0;
+    field_0x43B6 = field_0x43B5;
+    field_0x43B5 = 0;
+    field_0x43B8 = field_0x43B7;
+    field_0x43B7 = 0;
+    if (field_0x4380 != 0) {
+        field_0x4380--;
+    } else {
+        field_0x4380 = 10;
+    }
+    handlePotionEffects();
+    handleStatusEffects();
+    fn_8021BB20();
+    if (field_0x439E != 0) {
+        field_0x439E--;
+    }
+    if (field_0x4382 != 0) {
+        field_0x4382--;
+        if (field_0x4382 == 0) {
+            mActorRef_0x3828.unlink();
+        }
+    }
+    if (field_0x43BC != 0) {
+        field_0x43BC--;
+    }
+    if (field_0x4360 != 0) {
+        field_0x4360--;
+    }
+    if (field_0x437C != 0) {
+        field_0x437C--;
+    }
+    if (field_0x438B != 0) {
+        field_0x438B--;
+    }
+    if (!isInEvent()) {
+        if (field_0x43A9 != 0) {
+            field_0x43A9--;
+        }
+        if (field_0x43A8 != 0) {
+            field_0x43A8--;
+        }
+        if (field_0x43AA != 0) {
+            int numNotHit = 0;
+            for (int i = 0; i < 3; i++) {
+                if (!mCcCyls[i].ChkCoHit()) {
+                    numNotHit++;
+                }
+            }
+            if (numNotHit == 3) {
+                field_0x43AA = 0;
+            } else {
+                field_0x43AA--;
+            }
+        }
+    }
+    if (field_0x4383 != 0 && !fn_801E3870()) {
+        field_0x4383--;
+    }
+
+    dAcObjBase_c *carried = mCarriedActorRef.get();
+    if ((carried != nullptr &&
+         (!carried->mLinkage.checkConnection(dLinkage_c::CONNECTION_1) || (fn_801DCF20() && field_0x434E == 0x10))) ||
+        (carried == nullptr && isLiftingObject()) || (mForceOrPreventActionFlags & 0x4000)) {
+        fn_802039E0(0);
+    }
+
+    if (!(mEventState.mAnmCallback.field_0x28 & 1) || !(mActorProperties & 0x10000000)) {
+        fn_801CC360();
+        handleLowHealth();
+        if (!onVoidoutOrLeaveRelated() && !shouldDieFromHealth(0)) {
+            fn_801ED890();
+        }
+        if (fn_80216850(0) && (checkActionFlags(0x40000) || checkFlags0x340(0x800000))) {
+            field_0x4554 = field_0x44B8;
+        }
+        handlesBeingDealtDamage();
+        updateBeetle();
+        offFaceUpdateFlags(0x20);
+        fn_801C6C70();
+        fn_801C6100();
+        if (mSmellyTimer != 0 && checkModelUpdateFlag(0x400)) {
+            mSmellyTimer = -1;
+        }
+        fn_801E7360();
+        dealsWithShield();
+        fn_8021BF20();
+        (this->*mActionFunc)();
+
+        mVec3_c posBefore = mPosition;
+        fn_8023D990();
+        if (checkActionFlags(0x40000)) {
+            fn_80215A00(120.0f);
+        }
+        mVec3_c posBeforeCrr = mPosition;
+        if (mCurrentAction == 0x7B) {
+            mPosition.y += field_0x44DC;
+        }
+        field_0x4644 = mVelocity;
+        mAcch.i_ClrGroundHit();
+        mAcch.CrrPos(*dBgS::GetInstance());
+        field_0x492C = field_0x4920;
+        field_0x4920 = mVec3_c::Zero;
+        if (fn_801DCF20() && fn_801DF8A0(mAcch.GetGnd()) == 0x17) {
+            field_0x4920 = mPosition - posBeforeCrr;
+        }
+        if (!mAcch.ChkGndHit() && !mAcch.ChkRoofHit() && isSwimming()) {
+            mPosition.y = posBeforeCrr.y;
+        }
+        fn_801DCE20();
+        if (mCurrentAction != 0x7B) {
+            fn_801DEB40();
+            fn_801DE080();
+        }
+
+        if (checkFlags0x340(0x800000) || (fn_802159C0() && !checkFlags0x340(0x100))) {
+            f32 y;
+            if (mCurrentAction == 0x5A) {
+                y = mPosition.y - 90.0f;
+            } else if (checkActionFlagsCont(0x10000000) && !checkActionFlags(0x10000)) {
+                y = (-65.0f + mPosition.y) - 135.0f;
+            } else {
+                y = mPosition.y;
+            }
+            if (!checkFlags0x340(0x80) || field_0x44B8 - y <= 135.0f) {
+                fn_802174D0();
+            }
+        }
+
+        if (mCurrentAction == 0x7B) {
+            fn_801D19F0();
+        } else if (checkModelUpdateFlag(0x8000000)) {
+            mPosition.y = posBeforeCrr.y;
+        } else if (checkActionFlags(0x400) || fn_8022E990() == this) {
+            mPosition = posBefore;
+        } else if (getRidingMinecartActor() != nullptr) {
+            mPosition.x = posBefore.x;
+            mPosition.z = posBefore.z;
+            if (checkActionFlagsCont(0x8)) {
+                mPosition += field_0x4914;
+            }
+        } else {
+            if (mCurrentAction == 0x5A || mCurrentAction == 0x89 || (mCurrentAction == 0x87 && checkActionFlags(0x2)) ||
+                (mCurrentAction == 0x88 && checkActionFlags(0x2)) || (checkActionFlags(0xC30800) && mCurrentAction != 0x27)) {
+                mPosition = posBeforeCrr;
+            } else if (checkActionFlags(0x4000) || (mEventState.field_0x08 & 0x400000)) {
+                mPosition.x = posBeforeCrr.x;
+                mPosition.z = posBeforeCrr.z;
+                if ((mCurrentAction == 0x6E && !fn_801DCF20()) || checkActionFlagsCont(0x1000) ||
+                    mCurrentAction == 0x7D) {
+                    mPosition.y = posBefore.y;
+                }
+            } else if (mCurrentAction != 0xC || cM::isZero(mActionState.field_0x38)) {
+                if ((mCurrentAction == 0xC && checkFlags0x350(0x4000000)) ||
+                    (((checkActionFlags(0x1000000) && mCurrentAction != 0x64 && !checkActionFlagsCont(0x400000)) ||
+                      mCurrentAction == 0xC) &&
+                     mAcchCir[0].ChkWallHit() && dBgS::GetInstance()->GetWallCode(mAcchCir[0]) == 6)) {
+                    mAng ang;
+                    if (mCurrentAction == 0xC && checkFlags0x350(0x4000000)) {
+                        ang = mActionState.field_0x14;
+                    } else {
+                        ang = mAcchCir[0].GetWallAngleY();
+                    }
+                    mVec3_c delta = mPosition - posBeforeCrr;
+                    delta.rotY(-ang);
+                    delta.z = 0.0f;
+                    delta.rotY(ang);
+                    mPosition.x = posBeforeCrr.x + delta.x;
+                    mPosition.z = posBeforeCrr.z + delta.z;
+                }
+            }
+        }
+
+        if (mEventState.mAnmCallback.field_0x26 != 0) {
+            f32 gndH = mAcch.GetGroundH();
+            if (gndH != -1000000000.0f) {
+                if (mCurrentAction == 0x7B) {
+                    f32 dy = mPosition.y - gndH;
+                    mActionState.field_0x58.y -= dy;
+                    mActionState.field_0x64.y -= dy;
+                }
+                mPosition.y = mAcch.GetGroundH();
+            }
+        }
+        if (checkActionFlags(0x2)) {
+            if (mPosition.y > field_0x44E0) {
+                field_0x44E0 = mPosition.y;
+            }
+        } else {
+            field_0x44E0 = mPosition.y;
+            field_0x462C.y = mPosition.y;
+        }
+        mPrevGroundType = mGroundType;
+        relatedToSilentRealmSpawnMaybe();
+        if (!restartFromFall() && !isDeadOrIncapacitated()) {
+            somethingChangeScenes();
+        }
+
+        if (!checkActionFlagsCont(0x2000000)) {
+            fn_801CDBD0();
+            if (mActorRef_0x3888.get() != nullptr) {
+                if (mCurrentAction != 0x47) {
+                    sLib::addCalcAngle(&field_0x1268.mVal, field_0x444E, 2, 0x2000, 0x800);
+                    s16 target = field_0x4450 + 0x8000 - mRotation.y;
+                    sLib::addCalcAngle(&field_0x126A.mVal, cM::minMaxLimit<s16>(target, -0x2EE0, 0x2EE0), 2, 0x2000, 0x800);
+                }
+            } else {
+                if (mCurrentItem == 8 && isMPPose() && field_0x49D8 != nullptr) {
+                    mAng target = fn_801DAFA0(field_0x49D8->mPositionCopy2, 1);
+                    sLib::addCalcAngle(&field_0x1268.mVal, target, 4, 0xC00, 0x180);
+                } else if (isMPPose() && field_0x49C8 != 0) {
+                    fn_801DB170(1);
+                } else if (!checkActionFlags(0x20000000)) {
+                    if (canBlockAttack()) {
+                        fn_801DB170(0);
+                    } else if (!isNotUsingTwoHandedItem()) {
+                        sLib::addCalcAngle(&field_0x1268.mVal, 0, 4, 0xC00, 0x180);
+                    }
+                }
+                if (!checkActionFlags(0x40000000)) {
+                    sLib::addCalcAngle(&field_0x126A.mVal, 0, 4, 0xC00, 0x180);
+                }
+            }
+        }
+
+        fn_8023CAA0();
+        fn_80243E30();
+        fn_801D8700();
+        fn_801D8D40();
+        fn_801DD150();
+        fn_801DD9D0();
+        fn_801C81A0();
+        fn_801D9C50();
+        fn_8021C6B0();
+        setTransformAndCalc(mMainMdl, nullptr);
+        syncSoundWithAnim();
+        updateCachedPositions();
+        fn_8023C8B0();
+        fn_801F2F60();
+        if (field_0x44B8 > field_0x4510) {
+            mParticleCallbackC.field_0x10 = field_0x44B8;
+        } else {
+            mParticleCallbackC.field_0x10 = field_0x4510;
+        }
+        updatesColliderFlagsMaybe();
+        dealsWithSkywardStrikeStuff();
+        fn_801D9ED0();
+        if (mFunc_0x24DC) {
+            (this->*mFunc_0x24DC)();
+        }
+        fn_801ED530();
+        fn_801ED690();
+        fn_8020D4C0();
+        fn_80218500();
+        field_0x4397 = 0xFF;
+        field_0x4399 = 0;
+        handlesHoldingItemMaybe();
+        fn_80205670();
+        if (!checkFlags0x340(0x8)) {
+            fn_80213660(1);
+        }
+        if (fn_801CF360()) {
+            onModelUpdateFlag(0x2000);
+            mVec3_c tmp;
+            if (fn_801DCF20() && !checkActionFlags(0x1000000) &&
+                (!fn_801DF730(&tmp, 0) || (s32)dScGame_c::currentSpawnInfo.trial == 1)) {
+                onModelUpdateFlag(0x20000000);
+            } else {
+                offModelUpdateFlag(0x20000000);
+            }
+        } else {
+            offModelUpdateFlag(0x20002000);
+        }
+        if (fn_801DCF20()) {
+            offFaceUpdateFlags(0x10);
+        }
+        if (isInEvent() && hasEventNumber(mEventState.mEvent) && (mEventState.field_0x08 & 1)) {
+            mEventState.mEvent.advanceNext();
+        }
+        depleteStaminaFromHeavyObject();
+        if (field_0x438F == 6) {
+            mSwordAndMoreStates &= ~0x20000000;
+        } else {
+            field_0x438F = 6;
+            mSwordAndMoreStates |= 0x20000000;
+        }
+        mOwnedObjects.execute();
+        mOwnedProjectiles.execute();
+        field_0x441A = 0;
+        if (mBugNetItems[0].mId != -1 && !isUsingBugnet1() && mCurrentAction != 0x94 && mCurrentAction != 0xD &&
+            !isInEvent()) {
+            handlesGettingItemFromBugnet();
+        }
+        if (checkFlags0x350(0x20000)) {
+            onModelUpdateFlag(0x100000);
+        } else {
+            offModelUpdateFlag(0x300000);
+        }
+        if (mForceOrPreventActionFlags & 0x40) {
+            onModelUpdateFlag(0x1);
+        } else {
+            offModelUpdateFlag(0x1);
+        }
+    }
+
+    field_0x4620 = mOldPosition;
+    field_0x4428 = mRotation.y;
+    mActorRef_0x3810.unlink();
+    mActorRef_0x3858.unlink();
+    mActorRef11.unlink();
+    setVoidoutRespawnPos(mPosition, mAng(mRotation.y), mRoomID, 0x7E, 0, 0);
+    field_0x436A = 0x7F;
+    field_0x439F = 0;
+    field_0x437E = 5;
+    if (checkActionFlags(0x30000)) {
+        field_0x4428 = mRotation.y;
+        mRotation.y += field_0x442C;
+    }
+    fn_801DC3F0();
+    fn_80242C60();
+    mActorRef10.unlink();
+    handleHotPumpkinSoup();
+    shouldDieFromHealth(0);
+    return SUCCEEDED;
 }

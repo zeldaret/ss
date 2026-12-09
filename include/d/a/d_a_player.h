@@ -87,7 +87,7 @@ public:
     virtual ~dAcPyParticleCallbackC_c() {}
     virtual void execute(JPABaseEmitter *, JPABaseParticle *) override;
 
-    /* 0x10 */ u32 field_0x10;
+    /* 0x10 */ f32 field_0x10;
 };
 
 /** Size 0x48 */
@@ -185,7 +185,8 @@ public:
     /* 0x20 */ u32 field_0x20;
     /* 0x24 */ u8 _0x24[0x26 - 0x24];
     /* 0x26 */ u16 field_0x26;
-    /* 0x28 */ u8 _0x28[0x2C - 0x28];
+    /* 0x28 */ u16 field_0x28;
+    /* 0x2A */ u8 _0x2A[0x2C - 0x2A];
     /* 0x2C */ f32 field_0x2C;
 };
 
@@ -239,7 +240,7 @@ struct dAcPySubState_c {
     /* 0x038 */ f32 field_0x38;
     /* 0x03C */ u8 _0x3C[0x4C - 0x3C];
     /* 0x04C */ mVec3_c field_0x4C;
-    /* 0x058 */ u8 _0x58[0x64 - 0x58];
+    /* 0x058 */ mVec3_c field_0x58;
     /* 0x064 */ mVec3_c field_0x64;
     /* 0x070 */ u8 _0x70[0x7C - 0x70];
     /* 0x07C */ f32 field_0x7C;
@@ -271,6 +272,8 @@ class dAcPy_c : public daPlayerModelBase_c {
 public:
     dAcPy_c();
     virtual ~dAcPy_c();
+
+    /* vt 0x054 */ virtual int actorExecute() override;
 
     // argument is always false in existing code, true doesn't seem to make a difference
     void bonk(bool unk = false);
@@ -457,10 +460,89 @@ public:
     bool isNotUsingTwoHandedItem();
     bool isItemInOneHandMaybe(s32);
     void applyDamageOrHeal(s32 amount, bool, bool);
+
+    // Called from actorExecute
+    void fn_801E67C0();
+    void fn_8023B140();
+    static bool fn_801DCF80(const cBgS_PolyInfo &);
+    static u16 fn_801DF8A0(const cBgS_PolyInfo &);
+    void fn_80242630(s32, s32, s32);
+    void findActorsToInteract();
+    void handlesEvents();
+    void handlesInputMaybe();
+    bool fn_80240010();
+    void handlePotionEffects();
+    void handleStatusEffects();
+    void fn_8021BB20();
+    bool fn_801E3870();
+    void fn_802039E0(s32);
+    void fn_801CC360();
+    void handleLowHealth();
+    bool onVoidoutOrLeaveRelated();
+    bool shouldDieFromHealth(s32);
+    void fn_801ED890();
+    bool fn_80216850(s32);
+    void handlesBeingDealtDamage();
+    void updateBeetle();
+    void fn_801C6C70();
+    void fn_801C6100();
+    void fn_801E7360();
+    void dealsWithShield();
+    void fn_8021BF20();
+    void fn_8023D990();
+    void fn_80215A00(f32);
+    dAcBase_c *fn_8022E990();
+    void fn_801DCE20();
+    void fn_801DEB40();
+    void fn_801DE080();
+    bool fn_802159C0();
+    void fn_802174D0();
+    void fn_801D19F0();
+    void relatedToSilentRealmSpawnMaybe();
+    bool restartFromFall();
+    void somethingChangeScenes();
+    void fn_801CDBD0();
+    mAng fn_801DAFA0(const mVec3_c &, s32);
+    void fn_801DB170(s32);
+    void fn_8023CAA0();
+    void fn_80243E30();
+    void fn_801D8700();
+    void fn_801D8D40();
+    void fn_801DD150();
+    void fn_801DD9D0();
+    void fn_801C81A0();
+    void fn_801D9C50();
+    void fn_8021C6B0();
+    void fn_8023C8B0();
+    void fn_801F2F60();
+    void updatesColliderFlagsMaybe();
+    void dealsWithSkywardStrikeStuff();
+    void fn_801D9ED0();
+    void fn_801ED530();
+    void fn_801ED690();
+    void fn_8020D4C0();
+    void fn_80218500();
+    void handlesHoldingItemMaybe();
+    void fn_80205670();
+    void fn_80213660(s32);
+    bool fn_801CF360();
+    bool fn_801DF730(mVec3_c *, s32);
+    void handlesGettingItemFromBugnet();
+    void setVoidoutRespawnPos(const mVec3_c &, const mAng &, s32, s32, s32, s32);
+    void fn_801DC3F0();
+    void fn_80242C60();
+    static void handleHotPumpkinSoup();
     bool fn_80209DD0();
     static bool isBow(u16);
     static bool IsGroundTypeVoid(u32);
     void fn_801E4C60();
+
+    typedef void (dAcPy_c::*ActionFunc)();
+
+    struct BugNetItem {
+        /* 0x0 */ s32 mId;
+        /* 0x4 */ s32 mCount;
+    };
 
     struct ObjectArray {
         static const size_t sNumObjects = 16;
@@ -519,7 +601,8 @@ protected:
     /* 0x1EB8 */ dEmitter_c mEmitters_0x1EB8[2];
     /* 0x1F20 */ dEmitter_c mEmitters_0x1F20[26];
     /* 0x2468 */ dEmitter_c mEmitters_0x2468[2];
-    /* 0x24D0 */ u8 _0x24D0[0x24E8 - 0x24D0];
+    /* 0x24D0 */ u8 _0x24D0[0x24DC - 0x24D0];
+    /* 0x24DC */ ActionFunc mFunc_0x24DC;
     /* 0x24E8 */ dShadowCircle_c mShadowCircle;
     /* 0x24F0 */ m3d::mCustomShadow_c mCustomShadow;
     /* 0x2540 */ dBgS_AcchCir mAcchCir[3];
@@ -565,7 +648,8 @@ protected:
     /* 0x38AC */ dAcPyUnkA8_c field_0x38AC[2];
     /* 0x39FC */ dAcPyUnkA8_c field_0x39FC[2];
     /* 0x3B4C */ dCcD_Sph mCcSph[4];
-    /* 0x408C */ u8 _0x408C[0x409C - 0x408C];
+    /* 0x408C */ u8 _0x408C[0x4090 - 0x408C];
+    /* 0x4090 */ ActionFunc mActionFunc;
     /* 0x409C */ dAcPyUnk14_c field_0x409C;
     /* 0x40B0 */ dAcPyScreenOverlay_c mScreenOverlay;
     /* 0x40D4 */ dAcPyPath_c mPath;
@@ -584,13 +668,17 @@ protected:
     /* 0x4318 */ SoundInfo mSoundInfo4;
     /* 0x4330 */ SoundInfo mSoundInfo5;
     /* 0x4348 */ u32 field_0x4348;
-    /* 0x434C */ u8 _0x434C[0x434E - 0x434C];
+    /* 0x434C */ u8 field_0x434C;
+    /* 0x434D */ u8 _0x434D[0x434E - 0x434D];
     /* 0x434E */ u8 field_0x434E;
-    /* 0x434F */ u8 _0x434F[0x4353 - 0x434F];
+    /* 0x434F */ u8 field_0x434F;
+    /* 0x4350 */ u8 _0x4350[0x4353 - 0x4350];
     /* 0x4353 */ u8 field_0x4353;
     /* 0x4354 */ u8 _0x4354[0x435E - 0x4354];
     /* 0x435E */ u8 field_0x435E;
-    /* 0x435F */ u8 _0x435F[0x4364 - 0x435F];
+    /* 0x435F */ u8 _0x435F[0x4360 - 0x435F];
+    /* 0x4360 */ u8 field_0x4360;
+    /* 0x4361 */ u8 _0x4361[0x4364 - 0x4361];
     /* 0x4364 */ u8 field_0x4364;
     /* 0x4365 */ u8 _0x4365[0x436A - 0x4365];
     /* 0x436A */ u8 field_0x436A;
@@ -600,36 +688,57 @@ protected:
     /* 0x4378 */ u8 field_0x4378;
     /* 0x4379 */ u8 _0x4379[0x437B - 0x4379];
     /* 0x437B */ u8 field_0x437B;
-    /* 0x437C */ u8 _0x437C[0x437E - 0x437C];
+    /* 0x437C */ u8 field_0x437C;
+    /* 0x437D */ u8 _0x437D[0x437E - 0x437D];
     /* 0x437E */ u8 field_0x437E;
-    /* 0x437F */ u8 _0x437F[0x4389 - 0x437F];
+    /* 0x437F */ u8 _0x437F[0x4380 - 0x437F];
+    /* 0x4380 */ u8 field_0x4380;
+    /* 0x4381 */ u8 _0x4381[0x4382 - 0x4381];
+    /* 0x4382 */ u8 field_0x4382;
+    /* 0x4383 */ u8 field_0x4383;
+    /* 0x4384 */ u8 _0x4384[0x4389 - 0x4384];
     /* 0x4389 */ u8 field_0x4389;
     /* 0x438A */ u8 field_0x438A;
-    /* 0x438B */ u8 _0x438B[0x438E - 0x438B];
+    /* 0x438B */ u8 field_0x438B;
+    /* 0x438C */ u8 _0x438C[0x438E - 0x438C];
     /* 0x438E */ u8 field_0x438E;
     /* 0x438F */ u8 field_0x438F;
-    /* 0x4390 */ u8 _0x4390[0x4391 - 0x4390];
+    /* 0x4390 */ u8 field_0x4390;
     /* 0x4391 */ u8 field_0x4391;
     /* 0x4392 */ u8 _0x4392[0x4397 - 0x4392];
     /* 0x4397 */ u8 field_0x4397;
     /* 0x4398 */ u8 field_0x4398;
-    /* 0x4399 */ u8 _0x4399[0x439C - 0x4399];
+    /* 0x4399 */ u8 field_0x4399;
+    /* 0x439A */ u8 _0x439A[0x439C - 0x439A];
     /* 0x439C */ u8 field_0x439C;
     /* 0x439D */ u8 field_0x439D;
-    /* 0x439E */ u8 _0x439E[0x439F - 0x439E];
+    /* 0x439E */ u8 field_0x439E;
     /* 0x439F */ u8 field_0x439F;
-    /* 0x43A0 */ u8 _0x43A0[0x43AF - 0x43A0];
+    /* 0x43A0 */ u8 _0x43A0[0x43A8 - 0x43A0];
+    /* 0x43A8 */ u8 field_0x43A8;
+    /* 0x43A9 */ u8 field_0x43A9;
+    /* 0x43AA */ u8 field_0x43AA;
+    /* 0x43AB */ u8 _0x43AB[0x43AF - 0x43AB];
     /* 0x43AF */ u8 field_0x43AF;
-    /* 0x43B0 */ u8 _0x43B0[0x43B1 - 0x43B0];
+    /* 0x43B0 */ u8 field_0x43B0;
     /* 0x43B1 */ s8 field_0x43B1;
     /* 0x43B2 */ u8 field_0x43B2;
-    /* 0x43B3 */ u8 _0x43B3[0x43BD - 0x43B3];
+    /* 0x43B3 */ u8 field_0x43B3;
+    /* 0x43B4 */ u8 field_0x43B4;
+    /* 0x43B5 */ u8 field_0x43B5;
+    /* 0x43B6 */ u8 field_0x43B6;
+    /* 0x43B7 */ u8 field_0x43B7;
+    /* 0x43B8 */ u8 field_0x43B8;
+    /* 0x43B9 */ u8 _0x43B9[0x43BC - 0x43B9];
+    /* 0x43BC */ u8 field_0x43BC;
     /* 0x43BD */ u8 field_0x43BD;
     /* 0x43BE */ u8 _0x43BE[0x43CA - 0x43BE];
     /* 0x43CA */ u16 mCurrentItem; // 5: Gust Bellows, 6: Whip, 7: Mitts, 8: Bug Net, 9: Harp, 0xD: Bottle, 0x11: Sword
     /* 0x43CC */ u16 field_0x43CC;
     /* 0x43CE */ u16 field_0x43CE;
-    /* 0x43D0 */ u8 _0x43D0[0x43DA - 0x43D0];
+    /* 0x43D0 */ u8 _0x43D0[0x43D6 - 0x43D0];
+    /* 0x43D6 */ u16 field_0x43D6;
+    /* 0x43D8 */ u16 field_0x43D8;
     /* 0x43DA */ s16 field_0x43DA;
     /* 0x43DC */ s16 field_0x43DC;
     /* 0x43DE */ s16 field_0x43DE;
@@ -656,7 +765,9 @@ protected:
     /* 0x4410 */ s16 field_0x4410;
     /* 0x4412 */ s16 field_0x4412;
     /* 0x4414 */ s16 field_0x4414;
-    /* 0x4416 */ u8 _0x4416[0x441E - 0x4416];
+    /* 0x4416 */ u8 _0x4416[0x441A - 0x4416];
+    /* 0x441A */ s16 field_0x441A;
+    /* 0x441C */ u8 _0x441C[0x441E - 0x441C];
     /* 0x441E */ mAng field_0x441E;
     /* 0x4420 */ mAng field_0x4420;
     /* 0x4422 */ mAng field_0x4422;
@@ -703,17 +814,19 @@ protected:
     /* 0x4476 */ mAng3_c field_0x4476;
     /* 0x447C */ u8 _0x447C[0x4480 - 0x447C];
     /* 0x4480 */ u32 mGroundType;
-    /* 0x4484 */ u8 _0x4484[0x4498 - 0x4484];
+    /* 0x4484 */ u32 mPrevGroundType;
+    /* 0x4488 */ u8 _0x4488[0x4498 - 0x4488];
     /* 0x4498 */ u32 mStamina; // 0 - STAMINA_MAX
     /* 0x449C */ u32 field_0x449C;
-    /* 0x44A0 */ u8 _0x44A0[0x44A4 - 0x44A0];
+    /* 0x44A0 */ f32 field_0x44A0;
     /* 0x44A4 */ f32 field_0x44A4;
     /* 0x44A8 */ f32 field_0x44A8;
     /* 0x44AC */ u8 _0x44AC[0x44B8 - 0x44AC];
     /* 0x44B8 */ f32 field_0x44B8;
     /* 0x44BC */ u8 _0x44BC[0x44C8 - 0x44BC];
     /* 0x44C8 */ f32 field_0x44C8;
-    /* 0x44CC */ u8 _0x44CC[0x44E0 - 0x44CC];
+    /* 0x44CC */ u8 _0x44CC[0x44DC - 0x44CC];
+    /* 0x44DC */ f32 field_0x44DC;
     /* 0x44E0 */ f32 field_0x44E0;
     /* 0x44E4 */ u8 _0x44E4[0x44F4 - 0x44E4];
     /* 0x44F4 */ f32 field_0x44F4;
@@ -726,7 +839,11 @@ protected:
     /* 0x4514 */ f32 field_0x4514;
     /* 0x4518 */ u8 _0x4518[0x4528 - 0x4518];
     /* 0x4528 */ f32 field_0x4528;
-    /* 0x452C */ u8 _0x452C[0x4564 - 0x452C];
+    /* 0x452C */ u8 _0x452C[0x454C - 0x452C];
+    /* 0x454C */ f32 field_0x454C;
+    /* 0x4550 */ f32 field_0x4550;
+    /* 0x4554 */ f32 field_0x4554;
+    /* 0x4558 */ u8 _0x4558[0x4564 - 0x4558];
     /* 0x4564 */ f32 field_0x4564;
     /* 0x4568 */ u8 _0x4568[0x458C - 0x4568];
     /* 0x458C */ mVec2_c field_0x458C;
@@ -799,7 +916,11 @@ protected:
     /* 0x498C */ mMtx_c field_0x498C;
     /* 0x49BC */ dAcRef_c<dAcObjBase_c> mTargetedActorRef;
     /* 0x49C8 */ s32 field_0x49C8;
-    /* 0x49CC */ u8 _0x49CC[0x4A24 - 0x49CC];
+    /* 0x49CC */ u8 _0x49CC[0x49D8 - 0x49CC];
+    /* 0x49D8 */ dAcObjBase_c *field_0x49D8;
+    /* 0x49DC */ u8 _0x49DC[0x49E0 - 0x49DC];
+    /* 0x49E0 */ u32 field_0x49E0;
+    /* 0x49E4 */ BugNetItem mBugNetItems[8];
     /* 0x4A24 */ dAcPySubState_c mActionState;
     /* 0x4BFC */ dAcPySubState_c mItemState;
     /* 0x4DD4 */ dAcPyEmitterPair_c mEmitterPairs[5];

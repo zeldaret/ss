@@ -360,6 +360,28 @@ public:
         }
     }
 
+    static void setItemSelect0x75A2(bool val) {
+        if (sInstance != nullptr) {
+            sInstance->mMain.mItemSelect.setField_0x57A2(val);
+        }
+    }
+
+    static void setMinusBtnField_0x4EB8(u8 val) {
+        if (sInstance != nullptr) {
+            sInstance->mMain.mMinusBtn.setField_0x4EB8(val);
+        }
+    }
+
+    static void setDowsingField_0x5505(u8 val) {
+        if (sInstance != nullptr) {
+            sInstance->mMain.mDowsing.setField_0x5505(val);
+        }
+    }
+
+    static void setField_0x13B58(s32 val) {
+        sInstance->field_0x13B58 = val;
+    }
+
     static bool getItemSelect0x75A2() {
         if (sInstance != nullptr) {
             return sInstance->mMain.mItemSelect.getField_0x57A2();
