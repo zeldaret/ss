@@ -42,8 +42,13 @@ class dAcPy_c;
 
 // The classes below are only known from dAcPy_c's members. All names are placeholders.
 
+class dAcPyProcBase_c : public m3d::proc_c {
+public:
+    virtual ~dAcPyProcBase_c() {}
+};
+
 /** Size 0x3C */
-class dAcPyProc_c : public m3d::proc_c {
+class dAcPyProc_c : public dAcPyProcBase_c {
 public:
     dAcPyProc_c() : field_0x18(0), field_0x1C(0), field_0x28(1) {}
     virtual ~dAcPyProc_c() {}
@@ -200,6 +205,9 @@ struct dAcPyEventState_c {
 /** Size 0x2C */
 struct dAcPyActorTracker_c {
     dAcPyActorTracker_c(dAcPy_c *owner) : mpOwner(owner) {}
+    ~dAcPyActorTracker_c() {
+        mpOwner = nullptr;
+    }
 
     /* 0x00 */ dAcRef_c<dAcObjBase_c> mRef;
     /* 0x0C */ u32 field_0x0C;
@@ -447,6 +455,8 @@ public:
     s32 fn_80201B10();
     bool fn_801DCF20() const;
     bool isNotUsingTwoHandedItem();
+    bool isItemInOneHandMaybe(s32);
+    void applyDamageOrHeal(s32 amount, bool, bool);
     bool fn_80209DD0();
     static bool isBow(u16);
     static bool IsGroundTypeVoid(u32);
@@ -576,7 +586,9 @@ protected:
     /* 0x4348 */ u32 field_0x4348;
     /* 0x434C */ u8 _0x434C[0x434E - 0x434C];
     /* 0x434E */ u8 field_0x434E;
-    /* 0x434F */ u8 _0x434F[0x435E - 0x434F];
+    /* 0x434F */ u8 _0x434F[0x4353 - 0x434F];
+    /* 0x4353 */ u8 field_0x4353;
+    /* 0x4354 */ u8 _0x4354[0x435E - 0x4354];
     /* 0x435E */ u8 field_0x435E;
     /* 0x435F */ u8 _0x435F[0x4364 - 0x435F];
     /* 0x4364 */ u8 field_0x4364;

@@ -218,7 +218,27 @@ dAcPy_c::dAcPy_c()
 }
 #pragma dont_inline reset
 
-dAcPy_c::~dAcPy_c() {}
+static bool sUnkFlag_805757BC;
+
+dAcPy_c::~dAcPy_c() {
+    s32 item;
+    if (field_0x4353 == 0xE) {
+        item = 0x11;
+    } else if (isItemInOneHandMaybe(1) && !checkFlags0x340(0x200) && !isDeadOrIncapacitated() &&
+               !checkFlags0x340(0x2) && !isInMinigameBambooCutting() && mCurrentItem != 7) {
+        item = mCurrentItem;
+    } else {
+        if (field_0x4353 == 7) {
+            applyDamageOrHeal(getCurrentHealthCapacity(), true, true);
+        }
+        item = -1;
+    }
+    LINK2 = nullptr;
+    dScGame_c::GetInstance()->saveLinkState(
+        nw4r::math::FAbs(mSpeed), checkFlags0x340(0x200) ? STAMINA_MAX : mStamina, item, mCurrentAction
+    );
+    sUnkFlag_805757BC = false;
+}
 
 namespace {
 bool isProfile(dAcBase_c *pActor, ProfileName profile) {
