@@ -10,7 +10,103 @@
 
 #include <stddef.h>
 
+SPECIAL_ACTOR_PROFILE(PLAYER, dAcPy_c, fProfile::PLAYER, 0x29, 0, 0x94);
+
 dAcPy_c *dAcPy_c::LINK;
+
+bool dAcPy_c::fn_801C5C80() {
+    bool ret = false;
+    if (mStamina == 0 && field_0x49C8 == 0 && (!isInEvent() || field_0x4118 == 0x12)) {
+        ret = true;
+    }
+    return ret;
+}
+
+bool dAcPy_c::isSprintingFast() {
+    bool ret = false;
+    if (checkSwordAndMoreStates(SPRINTING) && field_0x44A8 > 33.5f) {
+        ret = true;
+    }
+    return ret;
+}
+
+void dAcPy_c::depleteStaminaFromHeavyObject() {
+    dAcObjBase_c *pCarried = mCarriedActorRef.get();
+    if (pCarried != nullptr && mCurrentAction != 0x3F && !checkFlags0x350(0x8000) &&
+        pCarried->mLinkage.checkFlag(0x4)) {
+        s32 amount = 1500;
+        if (checkActionFlags(FLG0_STATIONARY)) {
+            amount = 600;
+        }
+        depleteStamina(amount, 1, 0);
+    }
+}
+
+void dAcPy_c::fn_801C68E0() {
+    if (!checkFlags0x340(0x100)) {
+        depleteStamina(200, 1, 2);
+        if (mStamina == 0) {
+            if (field_0x437B == 0) {
+                fn_80218AF0();
+            } else {
+                field_0x437B--;
+            }
+        }
+    } else {
+        fn_802159B0();
+    }
+}
+
+void dAcPy_c::refillStamina() {
+    if (mStamina == STAMINA_MAX) {
+        return;
+    }
+    if (mStamina == 0) {
+        onModelUpdateFlag(0x400);
+    }
+    mStamina = STAMINA_MAX;
+    field_0x43DC = 0;
+    field_0x43DA = 0;
+}
+
+bool dAcPy_c::fn_801C69A0() {
+    return mStamina == 0 || checkModelUpdateFlag(0x400);
+}
+
+void dAcPy_c::restoreStamina() {
+    refillStamina();
+    restoreStaminaWheelGraphic();
+}
+
+void dAcPy_c::fn_801C6A10(s32 amount, bool b) {
+    // NONMATCHING - regalloc / scheduling
+    s32 stamina = amount * 100;
+    s32 mode = 0;
+    if (b) {
+        mode = 2;
+    }
+    depleteStamina(stamina, 30, mode);
+}
+
+void dAcPy_c::addStamina(s32 amount) {
+    u32 prev = mStamina;
+    if (prev >= STAMINA_MAX) {
+        return;
+    }
+    mStamina = prev + amount * 100;
+    if (mStamina >= STAMINA_MAX) {
+        mStamina = STAMINA_MAX;
+        if (prev == 0) {
+            onModelUpdateFlag(0x400);
+        }
+    }
+    field_0x43DC = 0;
+    restoreStaminaWheelGraphic();
+}
+
+f32 dAcPy_c::getStaminaRatio() const {
+    return 0.000001f * mStamina;
+}
 
 // TODO: Disable this pragma when the ctors are matching
 #pragma dont_inline on

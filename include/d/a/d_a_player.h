@@ -52,10 +52,43 @@ protected:
     /* 0x147C */ ObjectArray mOwnedProjectiles;
     /* 0x157C */ u8 _0x157C[0x16F0 - 0x157C];
     /* 0x16F0 */ nw4r::g3d::ResFile mHeldResFile;
-    /* 0x16F4 */ u8 _0x16F4[0x4564 - 0x16F4];
+    /* 0x16F4 */ u8 _0x16F4[0x4118 - 0x16F4];
+    /* 0x4118 */ s32 field_0x4118;
+    /* 0x411C */ u8 _0x411C[0x437B - 0x411C];
+    /* 0x437B */ u8 field_0x437B;
+    /* 0x437C */ u8 _0x437C[0x43DA - 0x437C];
+    /* 0x43DA */ s16 field_0x43DA;
+    /* 0x43DC */ s16 field_0x43DC;
+    /* 0x43DE */ u8 _0x43DE[0x4498 - 0x43DE];
+    /* 0x4498 */ u32 mStamina; // 0 - STAMINA_MAX
+    /* 0x449C */ u8 _0x449C[0x44A8 - 0x449C];
+    /* 0x44A8 */ f32 field_0x44A8;
+    /* 0x44AC */ u8 _0x44AC[0x4564 - 0x44AC];
     /* 0x4564 */ f32 field_0x4564;
+    /* 0x4568 */ u8 _0x4568[0x49C8 - 0x4568];
+    /* 0x49C8 */ s32 field_0x49C8;
+    /* 0x49CC */ u8 _0x49CC[0x5004 - 0x49CC];
 
 public:
+    static const u32 STAMINA_MAX = 1000000;
+
+    // Stamina Functions [0x801C5C80 - 0x801C6B70]
+    bool fn_801C5C80();
+    void depleteStamina(s32 amount, s32, s32);
+    bool isSprintingFast();
+    void depleteStaminaFromHeavyObject();
+    void fn_801C68E0();
+    void refillStamina();
+    bool fn_801C69A0();
+    void restoreStamina();
+    void fn_801C6A10(s32 amount, bool);
+    void addStamina(s32 amount);
+    f32 getStaminaRatio() const;
+    void restoreStaminaWheelGraphic();
+
+    void fn_802159B0();
+    void fn_80218AF0();
+
     // Bomb Function [0x80202CA0 - 0x80202DF0?]
     static f32 getBombDistanceUnknown0();
     static s32 getBombExplodeTimer();
