@@ -83,20 +83,20 @@ const dAcGirahimu2_HIO_c dAcGirahimu2_HIO_c::sHIO = {1.05f, 1.05f, -5.0f, -2.0f,
 
 void dAcGirahimu2_c::initializeState_G_SwordWait() {
     mbFirstSwordWaitEntered = true;
-    field_0xD6C = 6;
+    mCollisionMode = COLLISION_MODE_EVADE;
     mCcBody.OnTgSet();
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     mSubstateTimer = 30;
     if (isNearHalfHealth()) {
         field_0x186C = 60.0f;
         mSubstateTimer = 5;
     }
     if (cM::rndInt(100) > 50) {
-        field_0xD7E = true;
+        mbSubstateFlag = true;
     } else {
-        field_0xD7E = false;
+        mbSubstateFlag = false;
     }
 }
 void dAcGirahimu2_c::executeState_G_SwordWait() {
@@ -106,29 +106,29 @@ void dAcGirahimu2_c::executeState_G_SwordWait() {
     }
 
     mVec3_c distFromHome = mPosition - mStartingPos;
-    mVec3_c v0(0.0f, 0.0f, 1.0f);
-    v0.rotY(mRotation.y);
-    if (mDistanceFromStart >= 1500.0f && distFromHome.dot(v0) < 0.0f && mDistanceToPlayer < 500.0f) {
+    mVec3_c forward(0.0f, 0.0f, 1.0f);
+    forward.rotY(mRotation.y);
+    if (mDistanceFromStart >= 1500.0f && distFromHome.dot(forward) < 0.0f && mDistanceToPlayer < 500.0f) {
         changeState(StateID_HomeWarp);
         return;
     }
 
     if (mAng(mAngleToPlayer - mRotation.y).abs() < 0x3000) {
-        if (mDistanceToPlayer <= 400.0f && field_0xD7E) {
+        if (mDistanceToPlayer <= 400.0f && mbSubstateFlag) {
             mbShortStun = true;
-            vt_0x1F8();
+            setSwordPoseAnm();
             changeState(StateID_FrontAttack);
             return;
         }
         if (mSubstateTimer <= 0) {
             mSubstateTimer = 60;
-            if (fn_228_5110()) {
+            if (determineNextMove()) {
                 return;
             }
         }
     }
 
-    if (mDistanceToPlayer <= 400.0f && fn_228_5110()) {
+    if (mDistanceToPlayer <= 400.0f && determineNextMove()) {
         return;
     }
 
@@ -149,7 +149,7 @@ void dAcGirahimu2_c::executeState_G_SwordWait() {
     }
 
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
-    fn_226_B960(6.0f);
+    walkTowardPlayer(6.0f);
 }
 void dAcGirahimu2_c::finalizeState_G_SwordWait() {}
 
@@ -158,9 +158,9 @@ void dAcGirahimu2_c::initializeState_CreateKnife() {
     mSpeed = 0.0f;
     setAnm("WaitBtD", ANM_WaitBtC, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     mSubstateTimer = 15;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     mCcBody.SetTgShieldType(~AT_TYPE_DAMAGE);
-    field_0xD6C = 6;
+    mCollisionMode = COLLISION_MODE_EVADE;
     field_0x2220 = 0;
     mSubstate = 0;
 }
@@ -172,7 +172,7 @@ void dAcGirahimu2_c::executeState_CreateKnife() {
                 if (!turn(mAngleToPlayer)) {
                     correctPoseHip();
                 }
-                field_0xD6C = 0;
+                mCollisionMode = COLLISION_MODE_NONE;
                 if (mDistanceToPlayer <= 1000.0f) {
                     setAnm("CallWalk", ANM_Call, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
                     setAnmHip("Walk", ANM_Walk, m3d::PLAY_MODE_2, 15.0f, 1.2f);
@@ -190,15 +190,15 @@ void dAcGirahimu2_c::executeState_CreateKnife() {
                 int rnd = cM::rndInt(100);
                 if (rnd >= 60) {
                     startSound(SE_OGhKf_GROUP_APPEAR);
-                    mKnifeVolleyState = 2;
+                    mKnifeVolleyState = KNIFE_FORMATION_VOLLEY;
                     spawnKnifeVolley(0, 5);
                     spawnKnifeVolley(5, 10);
                     spawnKnifeVolley(10, 15);
                 } else if (rnd >= 30) {
-                    mKnifeVolleyState = 3;
+                    mKnifeVolleyState = KNIFE_FORMATION_SURROUND;
                     spawnKnifeSurrond(false);
                 } else {
-                    mKnifeVolleyState = 3;
+                    mKnifeVolleyState = KNIFE_FORMATION_SURROUND;
                     spawnKnifeSurrond(true);
                 }
             }
@@ -210,12 +210,12 @@ void dAcGirahimu2_c::executeState_CreateKnife() {
     }
 
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
-    fn_226_B960(6.0f);
+    walkTowardPlayer(6.0f);
 }
 void dAcGirahimu2_c::finalizeState_CreateKnife() {}
 
 void dAcGirahimu2_c::initializeState_KnifePreAttack() {
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     clearAnms();
     if (mDistanceToPlayer <= 1000.0f) {
         setAnm("CallWalk", ANM_Call, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.5f);
@@ -228,7 +228,7 @@ void dAcGirahimu2_c::initializeState_KnifePreAttack() {
     }
 
     mSubstate = 0;
-    field_0xD6C = 6;
+    mCollisionMode = COLLISION_MODE_EVADE;
     if (mKnifeVolleyIdx > 10) {
         mKnifeVolleyIdx = 0;
     }
@@ -261,29 +261,29 @@ void dAcGirahimu2_c::executeState_KnifePreAttack() {
     if (mAnmIDHip != ANM_Walk) {
         adjustLegAngle(mAngleToPlayer);
     } else {
-        fn_226_B960(6.0f);
+        walkTowardPlayer(6.0f);
     }
 
     mCyl0.SetR(150.0f);
 
     bool hasKnife = false;
-    for (int i = 0; i < 15; ++i) {
+    for (int i = 0; i < KNIFE_COUNT; ++i) {
         if (mKnives[i].isLinked()) {
             hasKnife = true;
         }
     }
 
     if (!hasKnife) {
-        vt_0x220();
+        changeStateNext();
         return;
     }
     switch (mSubstate) {
         case 0: {
             if (mAnmChrs[ANMIDX_Body].checkFrame(15.0f)) {
-                if (mKnifeVolleyState == 3) {
-                    for (int i = 0; i < 15; ++i) {
+                if (mKnifeVolleyState == KNIFE_FORMATION_SURROUND) {
+                    for (int i = 0; i < KNIFE_COUNT; ++i) {
                         if (mKnives[i].isLinked()) {
-                            mKnives[i].get()->field_0x792 = false;
+                            mKnives[i].get()->mbSpinning = false;
                         }
                     }
                 } else {
@@ -310,10 +310,10 @@ void dAcGirahimu2_c::executeState_KnifePreAttack() {
                 setAnm("WalkBt", ANM_Walk, m3d::PLAY_MODE_2, 15.0f, 1.0f);
             }
             if (mAnmIDHip != ANM_Walk || mSubstateTimer <= 0) {
-                if (mKnifeVolleyState == 3) {
-                    for (int i = 0; i < 15; ++i) {
+                if (mKnifeVolleyState == KNIFE_FORMATION_SURROUND) {
+                    for (int i = 0; i < KNIFE_COUNT; ++i) {
                         if (mKnives[i].isLinked() && !mKnives[i].get()->isWaiting()) {
-                            vt_0x220();
+                            changeStateNext();
                             return;
                         }
                     }
@@ -331,9 +331,9 @@ void dAcGirahimu2_c::finalizeState_KnifePreAttack() {}
 void dAcGirahimu2_c::initializeState_KnifeAttack() {
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
-    field_0xD6C = 6;
+    mCollisionMode = COLLISION_MODE_EVADE;
     setAnm("AttackKnife", ANM_AttackKnife, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.5f);
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
 }
 void dAcGirahimu2_c::executeState_KnifeAttack() {
     mCyl0.SetR(150.0f);
@@ -342,41 +342,41 @@ void dAcGirahimu2_c::executeState_KnifeAttack() {
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
 
     if (mAnmChrs[ANMIDX_Body].checkFrame(15.0f)) {
-        if (mKnifeVolleyState == 3) {
+        if (mKnifeVolleyState == KNIFE_FORMATION_SURROUND) {
             startSound(SE_OGhKf_GROUP_SHOT);
-            for (int i = 0; i < 15; ++i) {
+            for (int i = 0; i < KNIFE_COUNT; ++i) {
                 if (mKnives[i].isLinked()) {
-                    mKnives[i].get()->fn_239_2460(true, true, 40.0f);
+                    mKnives[i].get()->shootAtPlayer(true, true, 40.0f);
                 }
             }
         } else {
             for (int i = mKnifeVolleyIdx; i < mKnifeVolleyIdx + 5; ++i) {
                 if (mKnives[i].isLinked()) {
                     startSound(SE_OGhKf_SHOT);
-                    mKnives[i].get()->fn_239_2360(true, true, 50.0f);
+                    mKnives[i].get()->shootForward(true, true, 50.0f);
                 }
             }
             mKnifeVolleyIdx += 5;
         }
-        field_0xD6C = 6;
+        mCollisionMode = COLLISION_MODE_EVADE;
     }
 
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        if (mKnifeVolleyState == 3) {
-            vt_0x220();
+        if (mKnifeVolleyState == KNIFE_FORMATION_SURROUND) {
+            changeStateNext();
             return;
         }
         if (mKnifeVolleyIdx >= 15) {
-            vt_0x220();
+            changeStateNext();
             return;
         }
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                 changeState(StateID_KnifePreAttack);
                 return;
             }
         }
-        vt_0x220();
+        changeStateNext();
         return;
     }
 }
@@ -388,25 +388,25 @@ void dAcGirahimu2_c::initializeState_HitAction() {
     mSpeed = 0.0f;
     setAnm("WalkBt", ANM_Walk, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     setAnm("PoseFree", ANM_PoseFree, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    field_0xD6C = 9;
-    mCallback.field_0x088 = false;
+    mCollisionMode = COLLISION_MODE_SWORD_GUARD;
+    mCallback.mbLookAtTarget = false;
     mConsecutiveSwordHitCount = 0;
 }
 void dAcGirahimu2_c::executeState_HitAction() {
-    mCallback.field_0x088 = false;
+    mCallback.mbLookAtTarget = false;
     sLib::chase(&mWarpScale.x, 1.05f, 0.2f);
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
-    fn_226_B960(5.0f);
+    walkTowardPlayer(5.0f);
     if (mAnmChrs[ANMIDX_Body].isStop()) {
         if (mDistanceToPlayer < 300.0f) {
             changeState(StateID_Counter);
         } else {
-            vt_0x220();
+            changeStateNext();
         }
     }
 }
 void dAcGirahimu2_c::finalizeState_HitAction() {
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
 }
 
 void dAcGirahimu2_c::initializeState_ComeOn() {
@@ -416,25 +416,25 @@ void dAcGirahimu2_c::initializeState_ComeOn() {
     clearAnms();
     setAnm("WalkBt", ANM_Walk, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     setAnm("PoseFree", ANM_PoseFree, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    field_0xD6C = 9;
-    mCallback.field_0x088 = false;
+    mCollisionMode = COLLISION_MODE_SWORD_GUARD;
+    mCallback.mbLookAtTarget = false;
     mSubstateTimer = 60;
 }
 void dAcGirahimu2_c::executeState_ComeOn() {
-    mCallback.field_0x088 = false;
+    mCallback.mbLookAtTarget = false;
     sLib::chase(&mWarpScale.x, 1.05f, 0.2f);
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
-    fn_226_B960(5.0f);
+    walkTowardPlayer(5.0f);
     if (mAnmChrs[ANMIDX_Body].isStop()) {
         if (mDistanceToPlayer <= 400.0f) {
             changeState(StateID_Counter);
         } else {
-            vt_0x220();
+            changeStateNext();
         }
     }
 }
 void dAcGirahimu2_c::finalizeState_ComeOn() {
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
 }
 
 void dAcGirahimu2_c::initializeState_ComeOnGuard() {
@@ -444,7 +444,7 @@ void dAcGirahimu2_c::initializeState_ComeOnGuard() {
         mSubstateTimer = 50;
     }
     mMovePoseTimer = 5;
-    field_0xD6C = 9;
+    mCollisionMode = COLLISION_MODE_SWORD_GUARD;
     f32 f0 = 1.0f;
     setAnmHead("RarmU", ANM_PoseC, m3d::PLAY_MODE_4, f0, 1.0f);
     setAnmBody("RarmU", ANM_PoseC, m3d::PLAY_MODE_4, f0, 1.0f);
@@ -466,15 +466,15 @@ void dAcGirahimu2_c::executeState_ComeOnGuard() {
             changeState(StateID_Counter);
             return;
         } else {
-            vt_0x220();
+            changeStateNext();
             return;
         }
     } else if (mDistanceToPlayer >= 300.0f) {
-        vt_0x220();
+        changeStateNext();
         return;
     }
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
-    fn_226_B960(5.0f);
+    walkTowardPlayer(5.0f);
 }
 void dAcGirahimu2_c::finalizeState_ComeOnGuard() {}
 
@@ -498,19 +498,19 @@ void dAcGirahimu2_c::initializeState_G_SwordDemo() {
     mHealth = 600;
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    mCallback.field_0x04E = false;
-    vt_0x1FC();
+    mCallback.mbTrackSword = false;
+    vanishKnives();
     if ((s32)getFromParams(0, 0xFF) != 0xFF) {
         SceneflagManager::sInstance->unsetFlag(mRoomID, getFromParams(0, 0xFF) + 1);
     }
 }
 void dAcGirahimu2_c::executeState_G_SwordDemo() {
     dCamera_c *pCamera = dScGame_c::getCamera();
-    mVec3_c v0 = mPosition;
-    v0.y += 150.f;
-    mVec3_c v1(0.0f, 200.0f, 300.0f);
-    v1.rotY(mRotation.y);
-    v1 += mPosition;
+    mVec3_c chestPos = mPosition;
+    chestPos.y += 150.f;
+    mVec3_c cameraPos(0.0f, 200.0f, 300.0f);
+    cameraPos.rotY(mRotation.y);
+    cameraPos += mPosition;
 
     mMtx_c transform;
     mVec3_c headTranslation(0.0f, 0.0f, 0.0f);
@@ -540,10 +540,10 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
                 setAnm("WaitA", ANM_WaitA, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
                 mSubstate++;
                 mCameraTarget.set(headTranslation);
-                v1.set(0.0f, 0.0f, 150.0f);
-                v1.rotY(mRotation.y);
-                v1 += headTranslation;
-                mCameraPosition.set(v1);
+                cameraPos.set(0.0f, 0.0f, 150.0f);
+                cameraPos.rotY(mRotation.y);
+                cameraPos += headTranslation;
+                mCameraPosition.set(cameraPos);
                 pCamera->setEventCamView(mCameraTarget, mCameraPosition, 70.0f, 0.0f);
                 mSubstateTimer = 30;
             }
@@ -551,17 +551,17 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
         case 1: {
             mRotation.y = cLib::targetAngleY(mPosition, mStartingPos);
 
-            mVec3_c v(0.0f, 0.0f, 500.0f);
-            v.rotY(mRotation.y);
-            v += mPosition;
-            mAng3_c a(0, mRotation.y + 0x8000, 0);
-            dAcPy_c::GetLinkM()->setPosRot(&v, &a, false, 0, 0);
+            mVec3_c playerPos(0.0f, 0.0f, 500.0f);
+            playerPos.rotY(mRotation.y);
+            playerPos += mPosition;
+            mAng3_c playerRot(0, mRotation.y + 0x8000, 0);
+            dAcPy_c::GetLinkM()->setPosRot(&playerPos, &playerRot, false, 0, 0);
 
             mCameraTarget.set(headTranslation);
-            v1.set(0.0f, 0.0f, 150.0f);
-            v1.rotY(mRotation.y);
-            v1 += headTranslation;
-            mCameraPosition.set(v1);
+            cameraPos.set(0.0f, 0.0f, 150.0f);
+            cameraPos.rotY(mRotation.y);
+            cameraPos += headTranslation;
+            mCameraPosition.set(cameraPos);
 
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 35.0f, 0.0f);
             if (mSubstateTimer <= 0) {
@@ -574,7 +574,7 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
             }
         } break;
         case 2: {
-            cLib::addCalcPos2(&mCameraPosition, v1, 0.2f, 100.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPos, 0.2f, 100.0f);
             cLib::addCalcPos2(&mCameraTarget, midpoint, 0.2f, 10.0f);
             if (mSubstateTimer <= 0) {
                 mSubstate++;
@@ -582,7 +582,7 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
             }
         } break;
         case 3: {
-            cLib::addCalcPos2(&mCameraPosition, v1, 0.2f, 100.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPos, 0.2f, 100.0f);
             cLib::addCalcPos2(&mCameraTarget, midpoint, 0.2f, 10.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 35.0f, 0.0f);
             if (mAnmChrs[ANMIDX_Body].checkFrame(40.0f)) {
@@ -593,7 +593,7 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
         } break;
         case 4: {
             sLib::chase(&mSwordScaleY, 1.0f, 0.1f);
-            cLib::addCalcPos2(&mCameraPosition, v1, 0.2f, 100.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPos, 0.2f, 100.0f);
             cLib::addCalcPos2(&mCameraTarget, midpoint, 0.2f, 10.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 35.0f, 0.0f);
             if (mAnmChrs[ANMIDX_Body].checkFrame(53.0f)) {
@@ -601,11 +601,11 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
             }
         } break;
         case 5: {
-            v1.set(0.0f, 200.0f, 500.0f);
-            v1.rotY(mRotation.y);
-            v1 += mPosition;
+            cameraPos.set(0.0f, 200.0f, 500.0f);
+            cameraPos.rotY(mRotation.y);
+            cameraPos += mPosition;
             cLib::addCalcPos2(&mCameraTarget, midpoint, 0.2f, 10.0f);
-            cLib::addCalcPos2(&mCameraPosition, v1, 0.2f, 100.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPos, 0.2f, 100.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 35.0f, 0.0f);
             if (sLib::chase(&mSwordScaleY, 1.0f, 0.1f) && mAnmChrs[ANMIDX_Body].isStop()) {
                 setAnm("WaitBtC", ANM_WaitBtC, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
@@ -614,10 +614,10 @@ void dAcGirahimu2_c::executeState_G_SwordDemo() {
             }
         } break;
         case 6: {
-            v1.set(0.0f, 200.0f, 500.0f);
-            v1.rotY(mRotation.y);
-            v1 += mPosition;
-            cLib::addCalcPos2(&mCameraPosition, v1, 0.2f, 10.0f);
+            cameraPos.set(0.0f, 200.0f, 500.0f);
+            cameraPos.rotY(mRotation.y);
+            cameraPos += mPosition;
+            cLib::addCalcPos2(&mCameraPosition, cameraPos, 0.2f, 10.0f);
             cLib::addCalcPos2(&mCameraTarget, midpoint, 0.2f, 100.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 35.0f, 0.0f);
             if (mSubstateTimer <= 0) {
@@ -636,14 +636,14 @@ void dAcGirahimu2_c::finalizeState_G_SwordDemo() {
 void dAcGirahimu2_c::initializeState_G_SwordDamage() {
     mCcBody.OnTgSet();
     setAnm("DamageHit", ANM_DamageHit, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    mCallback.field_0x088 = false;
+    mCallback.mbLookAtTarget = false;
     mSubstate = 0;
     mRecoverDamageTimer = 150;
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
-    field_0xD6C = 7;
+    mCollisionMode = COLLISION_MODE_STUNNED;
     mConsecutiveHitCount = 0;
-    vt_0x1FC();
+    vanishKnives();
 }
 void dAcGirahimu2_c::executeState_G_SwordDamage() {
     mbStandardDamage = true;
@@ -652,7 +652,7 @@ void dAcGirahimu2_c::executeState_G_SwordDamage() {
         if (mDistanceToPlayer < 500.0f) {
             changeState(StateID_BackStep);
         } else {
-            vt_0x220();
+            changeStateNext();
         }
         return;
     }
@@ -673,12 +673,12 @@ void dAcGirahimu2_c::initializeState_UpWarp() {
     setAnm("Jump", ANM_StepStart, nullptr, m3d::PLAY_MODE_4, 2.0f, 1.0f);
     setFrame(6.0f);
     mSubstateTimer = 3;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     mSubstate = 0;
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
-    field_0xD6C = 0;
-    field_0xD7E = false;
+    mCollisionMode = COLLISION_MODE_NONE;
+    mbSubstateFlag = false;
 }
 void dAcGirahimu2_c::executeState_UpWarp() {
     mCcBody.ClrTgSet();
@@ -716,9 +716,9 @@ void dAcGirahimu2_c::executeState_UpWarp() {
         case 1: {
             if (dAcPy_c::GetLink()->checkCurrentAction(98 /* BACKFLIP */) ||
                 dAcPy_c::GetLink()->checkFlags0x350(0x80000)) {
-                if (!field_0xD7E) {
+                if (!mbSubstateFlag) {
                     mTargetPlayerPos.set(dAcPy_c::GetLink()->mPosition);
-                    field_0xD7E = true;
+                    mbSubstateFlag = true;
                 }
             }
             mVelocity.set(0.0f, 0.0f, 0.0f);
@@ -742,7 +742,7 @@ void dAcGirahimu2_c::initializeState_UpAttack() {
     setAnm("PoseUpper", ANM_PoseUpper, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     mbOnGround = false;
     mVec3_c pos = dAcPy_c::GetLink()->mPosition;
-    if (field_0xD7E) {
+    if (mbSubstateFlag) {
         pos.set(mTargetPlayerPos);
     }
     mVec3_c adj(0.0f, 600.0f, 0.0f);
@@ -751,11 +751,11 @@ void dAcGirahimu2_c::initializeState_UpAttack() {
     setPosition(pos);
     setOldPosition(pos);
     mRotation.y = cLib::targetAngleY(mPosition, dAcPy_c::GetLink()->mPosition);
-    field_0xD6C = 6;
+    mCollisionMode = COLLISION_MODE_EVADE;
     mCcBody.ClrTgSet();
     mCcHand.ClrTgSet();
-    mCallback.field_0x04E = false;
-    mCallback.field_0x088 = false;
+    mCallback.mbTrackSword = false;
+    mCallback.mbLookAtTarget = false;
     mSubstateTimer = 2;
     mGravity = -8.0f;
     mSpeed = 0.0f;
@@ -773,9 +773,9 @@ void dAcGirahimu2_c::executeState_UpAttack() {
             }
             if (dAcPy_c::GetLink()->checkCurrentAction(98 /* BACKFLIP */) ||
                 dAcPy_c::GetLink()->checkFlags0x350(0x80000) || dAcPy_c::GetLink()->mSpeed >= 24.0f) {
-                field_0xD7E = true;
+                mbSubstateFlag = true;
             }
-            if (!field_0xD7E) {
+            if (!mbSubstateFlag) {
                 sLib::chase(&mPosition.x, dAcPy_c::GetLink()->mPosition.x, 20.0f);
                 sLib::chase(&mPosition.z, dAcPy_c::GetLink()->mPosition.z, 20.0f);
             }
@@ -787,17 +787,17 @@ void dAcGirahimu2_c::executeState_UpAttack() {
             if (mAcch.ChkGndHit()) {
                 mVelocity.set(0.0f, 0.0f, 0.0f);
                 setAnm("PoseUpperAttack", ANM_PoseUpperAttack, nullptr, m3d::PLAY_MODE_4, 1.0f, 1.0f);
-                field_0xD6C = 5;
+                mCollisionMode = COLLISION_MODE_SWORD_ATTACK;
                 mSubstate++;
             }
         } break;
         case 1: {
             if (mAnmChrs[ANMIDX_Body].checkFrame(40.0f)) {
-                mCallback.field_0x088 = true;
+                mCallback.mbLookAtTarget = true;
             }
 
             if (mAnmChrs[ANMIDX_Body].getFrame() >= 60.0f) {
-                field_0xD6C = 6;
+                mCollisionMode = COLLISION_MODE_EVADE;
                 mCcBody.OnTgSet();
                 mCyl0.OnTgSet();
             } else {
@@ -807,7 +807,7 @@ void dAcGirahimu2_c::executeState_UpAttack() {
             mMdlSwordA.disable();
             mMdlSwordB.disable();
             if (mAnmChrs[ANMIDX_Body].isStop()) {
-                vt_0x220();
+                changeStateNext();
             }
         } break;
     }
@@ -819,13 +819,13 @@ void dAcGirahimu2_c::finalizeState_UpAttack() {
     mSubstate = 0;
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
-    field_0xD7C = true;
+    mbAngleFollowsRotation = true;
     mMdlSwordA.fn_8006B7A0(0x10000);
     mMdlSwordB.fn_8006B7A0(0x10000);
 }
 
 void dAcGirahimu2_c::initializeState_Counter() {
-    field_0xD7E = false;
+    mbSubstateFlag = false;
     if (mAnmIDShoulderL == ANM_PoseL && mAnmIDShoulderR == ANM_PoseR) {
         setAnm("PoseLRAttack", ANM_PoseLRAttack, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     } else if (mAnmIDShoulderL == ANM_PoseC2 && mAnmIDShoulderR == ANM_PoseC) {
@@ -835,7 +835,7 @@ void dAcGirahimu2_c::initializeState_Counter() {
     } else if (mAnmIDShoulderL == ANM_PoseC && mAnmIDShoulderR == ANM_PoseR) {
         setAnm("PoseRUAttack", ANM_PoseRUAttack, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     } else {
-        field_0xD6C = 6;
+        mCollisionMode = COLLISION_MODE_EVADE;
         int rnd = cM::rndInt(100);
         if (rnd >= 75) {
             setAnm("PoseLRAttack", ANM_PoseLRAttack, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
@@ -852,7 +852,7 @@ void dAcGirahimu2_c::initializeState_Counter() {
     }
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
 }
 void dAcGirahimu2_c::executeState_Counter() {
     sLib::chase(&mWarpScale.x, 1.05f, 0.2f);
@@ -866,12 +866,12 @@ void dAcGirahimu2_c::executeState_Counter() {
     }
 
     if (mAnmChrs[ANMIDX_Body].getFrame() <= 20.0f) {
-        field_0xD6C = 5;
+        mCollisionMode = COLLISION_MODE_SWORD_ATTACK;
     } else {
-        field_0xD6C = 6;
+        mCollisionMode = COLLISION_MODE_EVADE;
     }
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        vt_0x220();
+        changeStateNext();
     }
 }
 void dAcGirahimu2_c::finalizeState_Counter() {
@@ -882,12 +882,12 @@ void dAcGirahimu2_c::finalizeState_Counter() {
 }
 
 void dAcGirahimu2_c::initializeState_GuardJustCounter() {
-    field_0xD7E = false;
-    field_0xD6C = 6;
+    mbSubstateFlag = false;
+    mCollisionMode = COLLISION_MODE_EVADE;
     setAnm("GuardTwoSword", ANM_GuardTwoSword, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
 }
 void dAcGirahimu2_c::executeState_GuardJustCounter() {
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
@@ -898,7 +898,7 @@ void dAcGirahimu2_c::executeState_GuardJustCounter() {
     }
 
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        vt_0x220();
+        changeStateNext();
     }
 }
 void dAcGirahimu2_c::finalizeState_GuardJustCounter() {
@@ -909,12 +909,12 @@ void dAcGirahimu2_c::finalizeState_GuardJustCounter() {
 }
 
 void dAcGirahimu2_c::initializeState_TwoSwordAttack() {
-    field_0xD7E = false;
-    field_0xD6C = 11;
+    mbSubstateFlag = false;
+    mCollisionMode = COLLISION_MODE_TWO_SWORD_ATTACK;
     setAnm("AttackTwoSword", ANM_AttackTwoSword, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     mbShortStun = true;
 }
 void dAcGirahimu2_c::executeState_TwoSwordAttack() {
@@ -938,10 +938,10 @@ void dAcGirahimu2_c::executeState_TwoSwordAttack() {
         mMdlSwordB.disable();
     }
     if (mAnmChrs[ANMIDX_Body].checkFrame(47.0f)) {
-        field_0xD6C = 6;
+        mCollisionMode = COLLISION_MODE_EVADE;
     }
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        vt_0x220();
+        changeStateNext();
     }
 }
 void dAcGirahimu2_c::finalizeState_TwoSwordAttack() {
@@ -955,7 +955,7 @@ void dAcGirahimu2_c::finalizeState_TwoSwordAttack() {
 void dAcGirahimu2_c::initializeState_G_SwordPiyori() {
     mCcBody.OnTgSet();
     setAnm("DamageHit", ANM_DamageHit, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    mCallback.field_0x088 = false;
+    mCallback.mbLookAtTarget = false;
     mSubstate = 0;
     mSubstateTimer = 60;
     if (mbShortStun || isNearHalfHealth()) {
@@ -964,7 +964,7 @@ void dAcGirahimu2_c::initializeState_G_SwordPiyori() {
     }
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
-    field_0xD6C = 7;
+    mCollisionMode = COLLISION_MODE_STUNNED;
     mConsecutiveHitCount = 0;
 }
 void dAcGirahimu2_c::executeState_G_SwordPiyori() {
@@ -973,11 +973,11 @@ void dAcGirahimu2_c::executeState_G_SwordPiyori() {
         if (mDistanceToPlayer < 500.0f) {
             changeState(StateID_BackStep);
         } else {
-            vt_0x220();
+            changeStateNext();
         }
     } else if (mAnmChrs[ANMIDX_Body].isStop()) {
         setAnm("DamageWait", ANM_DamageWait, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-        mCallback.field_0x088 = false;
+        mCallback.mbLookAtTarget = false;
     }
 }
 void dAcGirahimu2_c::finalizeState_G_SwordPiyori() {
@@ -990,22 +990,22 @@ void dAcGirahimu2_c::initializeState_Death() {
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
     field_0x1830 = 200.0f;
-    mCallback.field_0x088 = false;
-    field_0xD6C = 0;
+    mCallback.mbLookAtTarget = false;
+    mCollisionMode = COLLISION_MODE_NONE;
     mCollider.ClrTg();
-    for (int i = 0; i < 15; ++i) {
+    for (int i = 0; i < KNIFE_COUNT; ++i) {
         if (mKnives[i].isLinked()) {
-            mKnives[i].get()->field_0x78E = true;
+            mKnives[i].get()->mbVanish = true;
         }
     }
 }
 void dAcGirahimu2_c::executeState_Death() {
-    mCallback.field_0x088 = false;
+    mCallback.mbLookAtTarget = false;
     dCamera_c *pCamera = dScGame_c::getCamera();
-    mVec3_c v0(mPosition);
-    v0.y = 116.0f;
-    mVec3_c v1(0.0f, 148.0f, 506.0f);
-    mVec3_c v2(0.0f, 77.0f, 600.0f);
+    mVec3_c target(mPosition);
+    target.y = 116.0f;
+    mVec3_c cameraPos(0.0f, 148.0f, 506.0f);
+    mVec3_c cameraPosEnd(0.0f, 77.0f, 600.0f);
 
     mMtx_c headTransform;
     mVec3_c headTranslation(0.0f, 0.0f, 0.0f);
@@ -1028,13 +1028,13 @@ void dAcGirahimu2_c::executeState_Death() {
                 setAnm("End2A", ANM_EndA, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
                 mSubstate++;
 
-                v0.set(mStartingPos);
-                v0.y = 163.0f;
-                mCameraTarget.set(v0);
-                mCameraPosition.set(v1);
+                target.set(mStartingPos);
+                target.y = 163.0f;
+                mCameraTarget.set(target);
+                mCameraPosition.set(cameraPos);
 
-                // ISSUE 2: the mCameraTarget load gets optimized in combination with v0.
-                // changing mCameraTarget -> v0 here matches other code gen, but isnt the right parameter
+                // ISSUE 2: the mCameraTarget load gets optimized in combination with target.
+                // changing mCameraTarget -> target here matches other code gen, but isnt the right parameter
                 pCamera->setEventCamView(mCameraTarget, mCameraPosition, 20.0f, 0.0f);
             }
         } break;
@@ -1042,20 +1042,20 @@ void dAcGirahimu2_c::executeState_Death() {
             setPosition(mStartingPos);
             setOldPosition(mStartingPos);
             mRotation.y = 0;
-            mVec3_c v5(0.0f, 0.0f, 1300.0f);
-            v5.rotY(mRotation.y);
-            v5 += mPosition;
-            mAng3_c a0(0, mRotation.y + 0x8000, 0);
-            dAcPy_c::GetLinkM()->setPosRot(&v5, &a0, false, 0, 0);
+            mVec3_c playerPos(0.0f, 0.0f, 1300.0f);
+            playerPos.rotY(mRotation.y);
+            playerPos += mPosition;
+            mAng3_c playerRot(0, mRotation.y + 0x8000, 0);
+            dAcPy_c::GetLinkM()->setPosRot(&playerPos, &playerRot, false, 0, 0);
             mSubstate++;
-            v0.set(mStartingPos);
-            v0.y = 163.0f;
-            mCameraTarget.set(v0);
+            target.set(mStartingPos);
+            target.y = 163.0f;
+            mCameraTarget.set(target);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 20.0f, 0.0f);
         } break;
         case 2: {
             cLib::addCalcPos2(&mCameraTarget, headTranslation, 0.2f, 200.0f);
-            mCameraPosition.set(v1);
+            mCameraPosition.set(cameraPos);
             if (mAnmChrs[ANMIDX_Body].isStop()) {
                 mCameraTarget.set(109.0f, 124.0f, -637.0f);
                 mCameraPosition.set(-54.0f, 155.0f, 50.0f);
@@ -1107,7 +1107,7 @@ void dAcGirahimu2_c::executeState_Death() {
                 mMdlSwordB.setProcActive(true);
             }
             cLib::addCalcPos2(&mCameraTarget, headTranslation, 0.2f, 20.0f);
-            cLib::addCalcPos2(&mCameraPosition, v2, 0.5f, 20.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPosEnd, 0.5f, 20.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 20.0f, 0.0f);
             if (mAnmChrs[ANMIDX_Body].getFrame() >= 90.0f) {
                 sLib::chase(&mWarpScale.x, 0.0f, 0.2);
@@ -1121,7 +1121,7 @@ void dAcGirahimu2_c::executeState_Death() {
         } break;
         case 8: {
             cLib::addCalcPos2(&mCameraTarget, headTranslation, 0.2f, 20.0f);
-            cLib::addCalcPos2(&mCameraPosition, v2, 0.5f, 20.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPosEnd, 0.5f, 20.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 20.0f, 0.0f);
             if (mSubstateTimer <= 0) {
                 mSubstate++;
@@ -1129,7 +1129,7 @@ void dAcGirahimu2_c::executeState_Death() {
         } break;
         case 9: {
             cLib::addCalcPos2(&mCameraTarget, headTranslation, 0.2f, 20.0f);
-            cLib::addCalcPos2(&mCameraPosition, v2, 0.5f, 20.0f);
+            cLib::addCalcPos2(&mCameraPosition, cameraPosEnd, 0.5f, 20.0f);
             pCamera->setEventCamView(mCameraTarget, mCameraPosition, 20.0f, 0.0f);
             if (sLib::chase(&dLightEnv_c::GetInstance().GetOverrideSpf().mRatio, 0.0f, 0.012f)) {
                 DungeonflagManager::sInstance->setFlag(3);
@@ -1190,7 +1190,7 @@ void dAcGirahimu2_c::spawnKnifeVolley(int idxStart, int idxEnd) {
             mKnives[i].get()->setTarget(knifeOffset);
             knifeOffset += spacing;
             mKnives[i].get()->setPattern(pattern);
-            mKnives[i].get()->setState(5);
+            mKnives[i].get()->setState(dAcObjGirahimuKnife_c::WAIT_TYPE_SPIN_FREE);
         }
     }
 }
@@ -1202,7 +1202,7 @@ void dAcGirahimu2_c::spawnKnifeSurrond(bool bVertical) {
         pattern = dAcObjGirahimuKnife_c::PATTERN_SURROUND_V;
     }
 
-    for (int i = 0; i < 15; ++i) {
+    for (int i = 0; i < KNIFE_COUNT; ++i) {
         mVec3_c spawnPos = dAcPy_c::GetLink()->mPosition;
         spawnPos.y += 400.0f;
         dAcObjGirahimuKnife_c *pKnife;
@@ -1213,7 +1213,7 @@ void dAcGirahimu2_c::spawnKnifeSurrond(bool bVertical) {
 
         if (pKnife != nullptr) {
             mKnives[i].get()->setPattern(pattern);
-            mKnives[i].get()->setState(6);
+            mKnives[i].get()->setState(dAcObjGirahimuKnife_c::WAIT_TYPE_CIRCLE);
         }
     }
 }
@@ -1224,8 +1224,8 @@ void dAcGirahimu2_c::initializeState_DeathMiniGame() {
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
     field_0x1830 = 200.0f;
-    mCallback.field_0x088 = false;
-    field_0xD6C = 0;
+    mCallback.mbLookAtTarget = false;
+    mCollisionMode = COLLISION_MODE_NONE;
     mCollider.ClrTg();
     notifyTgSwordBattleGame();
     setAnm("End2A", ANM_EndA, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
@@ -1245,7 +1245,7 @@ void dAcGirahimu2_c::finalizeState_DeathMiniGame() {
     mSubstate = 0;
 }
 
-void dAcGirahimu2_c::fn_228_4A30() {
+void dAcGirahimu2_c::checkCollisionTwoSwordAttack() {
     someEnemyDamageCollisionStuffMaybe(mCollider, nullptr);
 
     cCcD_Obj *pCc = mMdlSwordA.mCcList.findAtHit();
@@ -1279,7 +1279,7 @@ void dAcGirahimu2_c::fn_228_4A30() {
     }
 }
 
-void dAcGirahimu2_c::fn_228_4C20() {
+void dAcGirahimu2_c::checkCollisionEvade() {
     someEnemyDamageCollisionStuffMaybe(mCollider, nullptr);
 
     cCcD_Obj *pCc = mCollider.findTgHit();
@@ -1295,29 +1295,29 @@ void dAcGirahimu2_c::fn_228_4C20() {
     }
 }
 
-bool dAcGirahimu2_c::fn_228_4CD0(s32 cutDir) {
+bool dAcGirahimu2_c::isCutAlongKnifeLine(s32 cutDir) {
     switch (cutDir) {
         case CUT_DIR_U:
         case CUT_DIR_D:
-            if ((field_0x2210 & ~8) == 8) {
+            if ((mKnifeLineMask & ~KNIFE_LINE_U_D) == KNIFE_LINE_U_D) {
                 return true;
             }
             break;
         case CUT_DIR_RD:
         case CUT_DIR_LU:
-            if ((field_0x2210 & ~4) == 4) {
+            if ((mKnifeLineMask & ~KNIFE_LINE_RD_LU) == KNIFE_LINE_RD_LU) {
                 return true;
             }
             break;
         case CUT_DIR_R:
         case CUT_DIR_L:
-            if ((field_0x2210 & ~1) == 1) {
+            if ((mKnifeLineMask & ~KNIFE_LINE_R_L) == KNIFE_LINE_R_L) {
                 return true;
             }
             break;
         case CUT_DIR_RU:
         case CUT_DIR_LD:
-            if ((field_0x2210 & ~2) == 2) {
+            if ((mKnifeLineMask & ~KNIFE_LINE_RU_LD) == KNIFE_LINE_RU_LD) {
                 return true;
             }
             break;
@@ -1325,10 +1325,10 @@ bool dAcGirahimu2_c::fn_228_4CD0(s32 cutDir) {
     return false;
 }
 
-void dAcGirahimu2_c::vt_0x220() {
+void dAcGirahimu2_c::changeStateNext() {
     mbPoseFreeRequest = false;
     if (mbSpawnedSwords) {
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isCircleWait()) {
                 changeState(StateID_KnifeAttack);
                 return;
@@ -1353,7 +1353,7 @@ void dAcGirahimu2_c::vt_0x220() {
         }
     } else if (getHealth() > 0) {
         u16 waitingCount = 0;
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                 waitingCount++;
             }
@@ -1369,7 +1369,7 @@ void dAcGirahimu2_c::vt_0x220() {
                 return;
             }
         } else {
-            if ((waitingCount == 2 && field_0x220C == 0) || (waitingCount == 4 && field_0x220C == 1)) {
+            if ((waitingCount == 2 && mSpinKnifePhase == 0) || (waitingCount == 4 && mSpinKnifePhase == 1)) {
                 changeState(StateID_Wait);
                 return;
             }
@@ -1392,13 +1392,13 @@ void dAcGirahimu2_c::vt_0x220() {
     }
 }
 
-bool dAcGirahimu2_c::fn_228_5110() {
+bool dAcGirahimu2_c::determineNextMove() {
     mbPoseFreeRequest = false;
     int rnd = cM::rndInt(100);
 
     if (mDistanceToPlayer >= 400.0f) {
-        if (rnd >= 70 && mCurrentAttack != 0) {
-            mCurrentAttack = 0;
+        if (rnd >= 70 && mCurrentAttack != MOVE_WARP) {
+            mCurrentAttack = MOVE_WARP;
             if (cM::rndInt(90) > 50) {
                 if (cM::rndInt(100) > 50) {
                     changeState(StateID_FrontWarp);
@@ -1410,26 +1410,26 @@ bool dAcGirahimu2_c::fn_228_5110() {
             }
             return true;
         } else if (rnd >= 30) {
-            if (mCurrentAttack != 3) {
-                mCurrentAttack = 3;
+            if (mCurrentAttack != MOVE_KNIFE) {
+                mCurrentAttack = MOVE_KNIFE;
                 changeState(StateID_CreateKnife);
                 return true;
             }
         } else {
-            if (mCurrentAttack != 5 && mDistanceToPlayer <= 300.0f) {
-                mCurrentAttack = 5;
+            if (mCurrentAttack != MOVE_TWO_SWORD_ATTACK && mDistanceToPlayer <= 300.0f) {
+                mCurrentAttack = MOVE_TWO_SWORD_ATTACK;
                 changeState(StateID_TwoSwordAttack);
                 return true;
             } else {
-                mCurrentAttack = 4;
+                mCurrentAttack = MOVE_WALK;
                 if (mAnmIDBody != ANM_Walk) {
                     setAnm("WalkBt", ANM_Walk, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.2f);
                 }
             }
         }
     } else {
-        if (rnd >= 75 && mCurrentAttack != 2) {
-            mCurrentAttack = 2;
+        if (rnd >= 75 && mCurrentAttack != MOVE_COME_ON) {
+            mCurrentAttack = MOVE_COME_ON;
             if (cM::rndInt(100) > 50) {
                 mbPoseFreeRequest = true;
                 changeState(StateID_ComeOn);
@@ -1439,24 +1439,24 @@ bool dAcGirahimu2_c::fn_228_5110() {
             }
             return true;
         }
-        if (rnd >= 60 && mCurrentAttack != 0) {
-            mCurrentAttack = 0;
+        if (rnd >= 60 && mCurrentAttack != MOVE_WARP) {
+            mCurrentAttack = MOVE_WARP;
             changeState(StateID_UpWarp);
             return true;
         }
-        if (rnd >= 25 && mCurrentAttack != 3) {
-            mCurrentAttack = 3;
+        if (rnd >= 25 && mCurrentAttack != MOVE_KNIFE) {
+            mCurrentAttack = MOVE_KNIFE;
             changeState(StateID_CreateKnife);
             return true;
         }
-        mCurrentAttack = 5;
+        mCurrentAttack = MOVE_TWO_SWORD_ATTACK;
         changeState(StateID_TwoSwordAttack);
         return true;
     }
     return false;
 }
 
-void dAcGirahimu2_c::fn_228_5400() {
+void dAcGirahimu2_c::checkCollisionSwordGuard() {
     if (mConsecutiveSwordHitCount >= 2) {
         mCcBody.SetR(15.0f);
     } else {
@@ -1464,8 +1464,8 @@ void dAcGirahimu2_c::fn_228_5400() {
     }
 
     someEnemyDamageCollisionStuffMaybe(mCollider, nullptr);
-    fn_228_5740();
-    vt_0x1F4();
+    configureGuardBodyShield();
+    configurePoseShield();
 
     cCcD_Obj *pCc = mCollider.findTgHit();
     if (pCc != nullptr && pCc->GetTgAtHitType() == AT_TYPE_SWORD) {
@@ -1485,7 +1485,7 @@ void dAcGirahimu2_c::fn_228_5400() {
                 changeState(StateID_Counter);
             } else if (pCc->GetTgShieldType() != AT_TYPE_NONE) {
                 getSoundSource()->startSoundAtPosition(SE_Girahim_SWORD_HIT_SWORD, pCc->GetTgHitPos());
-                fn_228_5770(pCc->GetTgAtCutDir());
+                setGuardArmPose(pCc->GetTgAtCutDir());
                 changeState(StateID_ComeOnGuard);
                 mConsecutiveSwordHitCount++;
             } else {
@@ -1494,7 +1494,7 @@ void dAcGirahimu2_c::fn_228_5400() {
             }
         } else if (pCc->GetTgShieldType() != AT_TYPE_NONE) {
             getSoundSource()->startSoundAtPosition(SE_Girahim_SWORD_HIT_SWORD, pCc->GetTgHitPos());
-            fn_228_5770(pCc->GetTgAtCutDir());
+            setGuardArmPose(pCc->GetTgAtCutDir());
             changeState(StateID_ComeOnGuard);
             mConsecutiveSwordHitCount++;
         } else {
@@ -1504,14 +1504,14 @@ void dAcGirahimu2_c::fn_228_5400() {
     }
 }
 
-void dAcGirahimu2_c::fn_228_5740() {
+void dAcGirahimu2_c::configureGuardBodyShield() {
     s32 cutDir = mPlayerAttackDir;
     if (mConsecutiveSwordHitCount < 2 && cutDir != CUT_DIR_STAB) {
         mCcBody.SetTgShieldType(~AT_TYPE_DAMAGE);
     }
 }
 
-bool dAcGirahimu2_c::fn_228_5770(s32 cutDir) {
+bool dAcGirahimu2_c::setGuardArmPose(s32 cutDir) {
     bool bRightArm = false;
     f32 rate = 1.0f;
     switch (cutDir) {
@@ -1698,7 +1698,7 @@ bool dAcGirahimu2_c::isLeftArmPose() {
     return false;
 }
 
-void dAcGirahimu2_c::vt_0x1F4() {
+void dAcGirahimu2_c::configurePoseShield() {
     if (mPlayerAttackDir == CUT_DIR_STAB) {
         mCcSwordR.ClrTgSet();
         mCcSwordL.ClrTgSet();
@@ -1715,7 +1715,7 @@ void dAcGirahimu2_c::vt_0x1F4() {
     }
 }
 
-void dAcGirahimu2_c::vt_0x1F8() {
+void dAcGirahimu2_c::setSwordPoseAnm() {
     if (mbPoseFreeRequest) {
         setAnm("PoseFree", ANM_PoseFree, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
         mbPoseFreeRequest = false;
@@ -1724,20 +1724,20 @@ void dAcGirahimu2_c::vt_0x1F8() {
 
     if (dAcPy_c::GetLinkM()->isUsingSword()) {
         int rnd = cM::rndInt(100);
-        mVec3_c v0 = dAcPy_c::GetLink()->getSwordPos() - mPosition;
-        mVec3_c v1 = dAcPy_c::GetLink()->getSwordPos() - dAcPy_c::GetLink()->vt_0x278();
-        if (v1.y >= 0.5f) {
-            s16 a = v0.atan2sX_Z();
-            if (a - mRotation.y > 0) {
+        mVec3_c swordOffset = dAcPy_c::GetLink()->getSwordPos() - mPosition;
+        mVec3_c swordDir = dAcPy_c::GetLink()->getSwordPos() - dAcPy_c::GetLink()->vt_0x278();
+        if (swordDir.y >= 0.5f) {
+            s16 swordAngle = swordOffset.atan2sX_Z();
+            if (swordAngle - mRotation.y > 0) {
                 setAnm("PoseLU", ANM_PoseLU, m3d::PLAY_MODE_4, 5.0f, 1.0f);
             } else {
                 setAnm("PoseRU", ANM_PoseRU, m3d::PLAY_MODE_4, 5.0f, 1.0f);
             }
-        } else if (v1.y <= -0.8f) {
+        } else if (swordDir.y <= -0.8f) {
             setAnm("PoseUD", ANM_PoseUD, m3d::PLAY_MODE_4, 5.0f, 1.0f);
         } else {
-            s16 a = v0.atan2sX_Z();
-            if (a - mRotation.y > 0) {
+            s16 swordAngle = swordOffset.atan2sX_Z();
+            if (swordAngle - mRotation.y > 0) {
                 if (rnd >= 50) {
                     setAnm("PoseLR", ANM_PoseLR, m3d::PLAY_MODE_4, 5.0f, 1.0f);
                 } else {
@@ -1765,7 +1765,7 @@ void dAcGirahimu2_c::vt_0x1F8() {
     }
 }
 
-void dAcGirahimu2_c::vt_0x20C() {
+void dAcGirahimu2_c::changeStateAfterFrontWarp() {
     if (mAnmIDBody == ANM_PoseFree) {
         changeState(StateID_ComeOn);
     } else {
@@ -1858,8 +1858,8 @@ int dAcGirahimu2_c::doDelete() {
     return SUCCEEDED;
 }
 
-void dAcGirahimu2_c::vt_0x1DC() {
-    dAcGirahimuBase_c::vt_0x1DC();
+void dAcGirahimu2_c::updateCommon() {
+    dAcGirahimuBase_c::updateCommon();
 
     if (!getStateID().isEqual(StateID_Death) && !getStateID().isEqual(StateID_DeathMiniGame)) {
         if (mbSpawnedSwords && getHealth() == 0) {
@@ -1876,13 +1876,13 @@ void dAcGirahimu2_c::vt_0x1DC() {
         field_0x2222 = 0;
     }
     if (mHealth > 50) {
-        field_0x220C = 0;
+        mSpinKnifePhase = 0;
     } else {
-        field_0x220C = 1;
+        mSpinKnifePhase = 1;
     }
 
     if (mbSpawnedSwords) {
-        mCallback.field_0x04E = false;
+        mCallback.mbTrackSword = false;
         mCyl0.OnTgSet();
         mCcHand.ClrTgSet();
         mCcBody.OnTgSet();
@@ -1925,23 +1925,23 @@ int dAcGirahimu2_c::actorExecute() {
         }
     }
 
-    bool b0 = false;
+    bool bWasAboveHalfHealth = false;
     if (!isNearHalfHealth()) {
-        b0 = true;
+        bWasAboveHalfHealth = true;
     }
-    vt_0x1DC();
-    fn_228_80E0();
+    updateCommon();
+    checkCollisionByMode();
     mbVulnerable = false;
     executeState();
-    fn_228_80A0();
-    if (field_0xD7C) {
+    applyCollisionModePost();
+    if (mbAngleFollowsRotation) {
         mAngle.y = mRotation.y;
     }
 
     mCallback.field_0x0A8.set(1.0f, 0.0f, 0.0f);
     mCallback.field_0x0A8.rotY(mRotation.y);
     mCallback.mHeadRotationYCorrection = mRotation.y;
-    mCallback.fn_226_3130();
+    mCallback.updateSlerpFactor();
 
     mSwordLink.get()->setAngleCopy(mRotation);
     mSwordLink.get()->setGhirahimPosition(mPosition);
@@ -1983,13 +1983,13 @@ int dAcGirahimu2_c::actorExecute() {
     updateHeadMovement();
     updateSpineMovement();
     updateCollision();
-    if (--field_0xD5A <= 0) {
-        field_0xD5A = 0;
+    if (--mHandEffectTimer <= 0) {
+        mHandEffectTimer = 0;
     }
 
-    if (mCallback.field_0x04E || mbCatchingPlayerSword || getStateID().isEqual(StateID_Catch)) {
-        field_0xD5A = 6;
-    } else if (field_0xD5A >= 5) {
+    if (mCallback.mbTrackSword || mbCatchingPlayerSword || getStateID().isEqual(StateID_Catch)) {
+        mHandEffectTimer = 6;
+    } else if (mHandEffectTimer >= 5) {
         mEmitter.setFading(5);
     }
 
@@ -1997,7 +1997,7 @@ int dAcGirahimu2_c::actorExecute() {
         mEmitter.remove(true);
     }
 
-    if (field_0xD5A > 0) {
+    if (mHandEffectTimer > 0) {
         mMtx_c middleR1Transform;
         mMdlBody.getNodeWorldMtx(mMdlBody.getResMdl().GetResNode("MiddleR1").GetID(), middleR1Transform);
         mEmitter.holdEffect(PARTICLE_RESOURCE_ID_MAPPING_973_, middleR1Transform, nullptr, nullptr);
@@ -2008,40 +2008,40 @@ int dAcGirahimu2_c::actorExecute() {
     mSwordGrabType = 0;
     executeEarringTransform();
 
-    int i0 = 0;
-    bool playerSound0 = false;
-    bool playerSound1 = false;
-    for (int i = 0; i < 15; ++i) {
+    int waitingKnifeCount = 0;
+    bool bKnivesCirclingPlayer = false;
+    bool bKnifeWaiting = false;
+    for (int i = 0; i < KNIFE_COUNT; ++i) {
         if (!mKnives[i].isLinked()) {
             continue;
         }
 
-        mKnives[i].get()->field_0x6F0.set(mRotation.x, mRotation.y, mRotation.z);
-        mKnives[i].get()->field_0x6D8.set(mPosition);
-        mKnives[i].get()->field_0x6E4.set(mCallback.mHandRTranslation);
+        mKnives[i].get()->mOwnerRotation.set(mRotation.x, mRotation.y, mRotation.z);
+        mKnives[i].get()->mOwnerPosition.set(mPosition);
+        mKnives[i].get()->mOwnerHandPosition.set(mCallback.mHandRTranslation);
 
         if (mKnives[i].get()->isWaiting()) {
-            playerSound1 = true;
-            i0++;
+            bKnifeWaiting = true;
+            waitingKnifeCount++;
         }
 
         if (mKnives[i].get()->isCirclingPlayer()) {
-            playerSound0 = true;
+            bKnivesCirclingPlayer = true;
         }
     }
 
-    if (i0 > 0) {
-        if (playerSound0) {
-            if (playerSound1) {
-                dAcPy_c::GetLinkM()->holdSoundWithParams(SE_OGhKf_GROUP_FLY_LV, 1280.0f, i0);
+    if (waitingKnifeCount > 0) {
+        if (bKnivesCirclingPlayer) {
+            if (bKnifeWaiting) {
+                dAcPy_c::GetLinkM()->holdSoundWithParams(SE_OGhKf_GROUP_FLY_LV, 1280.0f, waitingKnifeCount);
             } else {
-                dAcPy_c::GetLinkM()->holdSoundWithParams(SE_OGhKf_GROUP_FLY_LV, 0.0f, i0);
+                dAcPy_c::GetLinkM()->holdSoundWithParams(SE_OGhKf_GROUP_FLY_LV, 0.0f, waitingKnifeCount);
             }
         } else {
             holdSound(SE_OGhKf_GROUP_FLY_LV);
         }
     }
-    if (b0 && isNearHalfHealth()) {
+    if (bWasAboveHalfHealth && isNearHalfHealth()) {
         dSndBgmMgr_c::GetInstance()->fn_80372D70(0);
     }
 
@@ -2049,18 +2049,18 @@ int dAcGirahimu2_c::actorExecute() {
 }
 
 void dAcGirahimu2_c::initializeState_Walk() {
-    field_0xD6C = 1;
+    mCollisionMode = COLLISION_MODE_CATCH;
     setAnm("Walk", ANM_Walk, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
-    mCallback.field_0x088 = true;
-    mCallback.field_0x04E = false;
+    mCallback.mbLookAtTarget = true;
+    mCallback.mbTrackSword = false;
     mCallback.mSlerpFactorTarget = 1.0f;
 
     if (dAcPy_c::GetLinkM()->isUsingSword()) {
-        mCallback.field_0x04E = true;
+        mCallback.mbTrackSword = true;
         mCallback.mSlerpFactorTarget = 0.5f;
         mCallback.mSlerpFactor = 0.0f;
     } else {
-        mCallback.field_0x04E = false;
+        mCallback.mbTrackSword = false;
         mCallback.mSlerpFactorTarget = 1.0f;
     }
     mSubstateTimer = 100;
@@ -2071,12 +2071,12 @@ void dAcGirahimu2_c::executeState_Walk() {
         return;
     }
 
-    fn_226_BC00();
-    if (mCallback.field_0x04E) {
+    updateSwordTracking();
+    if (mCallback.mbTrackSword) {
         setAnmShoulderR("WaitA", ANM_WaitA, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     } else {
-        mCallback.field_0x2BC = 0;
-        mCallback.field_0x098 = 10.0f;
+        mCallback.mHandRRetargetTimer = 0;
+        mCallback.mHandRTargetDistance = 10.0f;
         setAnmShoulderR("Walk", ANM_Walk, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     }
 
@@ -2097,10 +2097,10 @@ void dAcGirahimu2_c::executeState_Walk() {
     }
     if (mAnmIDBody == ANM_AttackKnife) {
         if (mAnmChrs[ANMIDX_Body].checkFrame(9.0f)) {
-            for (int i = 0; i < 15; ++i) {
+            for (int i = 0; i < KNIFE_COUNT; ++i) {
                 if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                     startSound(SE_OGhKf_SHOT);
-                    mKnives[i].get()->fn_239_2460(true, false, 60.0f);
+                    mKnives[i].get()->shootAtPlayer(true, false, 60.0f);
                     break;
                 }
             }
@@ -2110,9 +2110,9 @@ void dAcGirahimu2_c::executeState_Walk() {
         }
     }
 
-    if (mSubstateTimer <= 0 && !mCallback.field_0x04E) {
+    if (mSubstateTimer <= 0 && !mCallback.mbTrackSword) {
         bool bKnifeWaiting = false;
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                 bKnifeWaiting = true;
             }
@@ -2127,42 +2127,42 @@ void dAcGirahimu2_c::executeState_Walk() {
                     setAnm("CallWalk", ANM_CallWalk, m3d::PLAY_MODE_4, 2.0f, 1.0f);
                 }
             } else if (mAnmChrs[ANMIDX_Body].checkFrame(9.0f)) {
-                fn_228_82C0();
+                spawnSpinKnives();
                 mSubstateTimer = 100;
             }
         }
     }
-    fn_226_B960(6.0f);
+    walkTowardPlayer(6.0f);
 }
 void dAcGirahimu2_c::finalizeState_Walk() {}
 
 void dAcGirahimu2_c::initializeState_CreateSpinKnife() {
     setAnm("Call", ANM_Call, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    field_0xD6C = 1;
-    mCallback.field_0x088 = true;
+    mCollisionMode = COLLISION_MODE_CATCH;
+    mCallback.mbLookAtTarget = true;
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
     mbVulnerable = true;
     if (dAcPy_c::GetLinkM()->isUsingSword()) {
-        mCallback.field_0x04E = true;
+        mCallback.mbTrackSword = true;
         mCallback.mSlerpFactorTarget = 0.2f;
         mCallback.mSlerpFactor = 0.2f;
     } else {
-        mCallback.field_0x04E = false;
+        mCallback.mbTrackSword = false;
         mCallback.mSlerpFactorTarget = 1.0f;
     }
 }
 void dAcGirahimu2_c::executeState_CreateSpinKnife() {
     if (dAcPy_c::GetLinkM()->isUsingSword() && mDistanceToPlayer <= 370.0f) {
-        fn_226_BC00();
+        updateSwordTracking();
     } else {
-        mCallback.field_0x04F = false;
-        mCallback.field_0x04E = false;
+        mCallback.mbTrackSwordStart = false;
+        mCallback.mbTrackSword = false;
     }
 
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
     if (mAnmChrs[ANMIDX_Body].checkFrame(15.0f)) {
-        fn_228_82C0();
+        spawnSpinKnives();
     }
     if (mAnmChrs[ANMIDX_Body].checkFrame(27.0f)) {
         changeState(StateID_Wait);
@@ -2171,8 +2171,8 @@ void dAcGirahimu2_c::executeState_CreateSpinKnife() {
     }
 }
 void dAcGirahimu2_c::finalizeState_CreateSpinKnife() {
-    field_0xD66 = 0;
-    mCallback.field_0x2BC = 0;
+    mHandHoldTimer = 0;
+    mCallback.mHandRRetargetTimer = 0;
     mbVulnerable = false;
 }
 
@@ -2180,8 +2180,8 @@ void dAcGirahimu2_c::initializeState_CatchDamage() {
     mCallback.mSlerpFactorTarget = 0.5f;
     clearAnms();
     setAnm("Damage", ANM_Damage, nullptr, m3d::PLAY_MODE_4, 5.0f, 0.5f);
-    field_0xD6C = 1;
-    mCallback.field_0x088 = false;
+    mCollisionMode = COLLISION_MODE_CATCH;
+    mCallback.mbLookAtTarget = false;
     mConsecutiveCatchDamageCount++;
     mSpeed = 0.0f;
     mSpeedTarget = 0.0f;
@@ -2190,7 +2190,7 @@ void dAcGirahimu2_c::executeState_CatchDamage() {
     if (mConsecutiveCatchDamageCount >= 3 || getHealth() <= 0) {
         mbVulnerable = true;
     }
-    mCallback.field_0x04E = false;
+    mCallback.mbTrackSword = false;
 
     sLib::chaseAngle(mRotation.y.ref(), mAngleToPlayer, 0x500);
 
@@ -2201,7 +2201,7 @@ void dAcGirahimu2_c::executeState_CatchDamage() {
     }
     if (mAnmChrs[ANMIDX_Body].isStop()) {
         if (getHealth() > 0) {
-            vt_0x220();
+            changeStateNext();
         } else {
             changeState(StateID_BackStep);
         }
@@ -2209,15 +2209,15 @@ void dAcGirahimu2_c::executeState_CatchDamage() {
     }
 }
 void dAcGirahimu2_c::finalizeState_CatchDamage() {
-    field_0xD58 = 0;
-    mCallback.field_0x2BC = 0;
+    mForceGuardTimer = 0;
+    mCallback.mHandRRetargetTimer = 0;
     mbVulnerable = false;
-    field_0xD66 = 0;
+    mHandHoldTimer = 0;
 }
 
 void dAcGirahimu2_c::initializeState_WaitKnifeAttack() {
     setAnm("AttackKnife", ANM_AttackKnife, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
-    field_0xD6C = 0;
+    mCollisionMode = COLLISION_MODE_NONE;
 }
 void dAcGirahimu2_c::executeState_WaitKnifeAttack() {
     if (dAcPy_c::GetLinkM()->isUsingSword()) {
@@ -2229,20 +2229,20 @@ void dAcGirahimu2_c::executeState_WaitKnifeAttack() {
     if (mAnmChrs[ANMIDX_Body].getFrame() < 15.0f) {
         mCcBody.ClrTgSet();
     } else {
-        field_0xD6C = 1;
+        mCollisionMode = COLLISION_MODE_CATCH;
     }
 
     if (mAnmChrs[ANMIDX_Body].checkFrame(15.0f)) {
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                 startSound(SE_OGhKf_SHOT);
-                mKnives[i].get()->fn_239_2460(true, false, 60.0f);
+                mKnives[i].get()->shootAtPlayer(true, false, 60.0f);
             }
         }
     }
 
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        vt_0x220();
+        changeStateNext();
     }
 }
 void dAcGirahimu2_c::finalizeState_WaitKnifeAttack() {}
@@ -2254,30 +2254,30 @@ void dAcGirahimu2_c::initializeState_Catch() {
     mCollider.ClrCo();
     mSpeedTarget = 0.0f;
     mSpeed = 0.0f;
-    field_0xD7E = false;
+    mbSubstateFlag = false;
     if (cM::rndInt(100) > 50) {
-        field_0xD7E = true;
+        mbSubstateFlag = true;
         setAnm("Catch", ANM_Catch, "Catch", ANM_Catch, "FaceTongue", ANM_FaceTongue, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     } else {
         setAnm("Catch", ANM_Catch, "Catch", ANM_Catch, "FaceSmaile", ANM_FaceSmaile, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     }
-    mCallback.field_0x088 = true;
+    mCallback.mbLookAtTarget = true;
     dAcPy_c::GetLinkM()->set0x439F(this, 7);
     mCallback.field_0x014 = 1.0f;
     mCallback.mSlerpFactorTarget = 0.5f;
     mSubstateTimer = 4;
-    field_0xD5E = 100;
+    mCatchTimer = 100;
 }
 void dAcGirahimu2_c::executeState_Catch() {
-    if (field_0xD5E == 70) {
-        for (int i = 0; i < 15; ++i) {
+    if (mCatchTimer == 70) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
                 mKnives[i].get()->setSpinWaitPreAttack();
             }
         }
     }
-    if (field_0xD5E < 70) {
-        for (int i = 0; i < 15; ++i) {
+    if (mCatchTimer < 70) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked()) {
                 mKnives[i].get()->holdSound(SE_OGhKf_FLOAT_LV);
             }
@@ -2286,44 +2286,44 @@ void dAcGirahimu2_c::executeState_Catch() {
     mLookAtTarget += dAcPy_c::GetLink()->getSwordPos();
     mLookAtTarget *= 0.5f;
     if (mSubstateTimer == 1) {
-        bool mbNoWait = true;
-        for (int i = 0; i < 15; ++i) {
+        bool bNoKnifeWaiting = true;
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked() && mKnives[i].get()->isWaiting()) {
-                mbNoWait = false;
+                bNoKnifeWaiting = false;
             }
         }
 
-        if (mbNoWait) {
-            fn_228_82C0();
+        if (bNoKnifeWaiting) {
+            spawnSpinKnives();
         }
     }
     if (mSubstateTimer <= 0) {
         mbCatchingPlayerSword = true;
-        mCallback.field_0x04E = true;
+        mCallback.mbTrackSword = true;
         if (updateSwordGrabAnim()) {
             return;
         }
     }
     if (mSubstateTimer <= 0 && !dAcPy_c::GetLinkM()->IfCurrentActionToActor(this, 169 /* ??? */)) {
-        vt_0x220();
+        changeStateNext();
         return;
     }
 
-    field_0xD5E--;
-    if (mAnmIDShoulderL != ANM_Call && field_0xD5E <= 0) {
+    mCatchTimer--;
+    if (mAnmIDShoulderL != ANM_Call && mCatchTimer <= 0) {
         setAnm("Call", ANM_Call, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     }
     if (mAnmIDShoulderL == ANM_Call && mAnmChrs[ANMIDX_Body].checkFrame(15.0f)) {
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < KNIFE_COUNT; ++i) {
             if (mKnives[i].isLinked()) {
                 startSound(SE_OGhKf_SHOT);
-                mKnives[i].get()->fn_239_2460(false, false, 60.0f);
+                mKnives[i].get()->shootAtPlayer(false, false, 60.0f);
             }
         }
     }
     if (mAnmChrs[ANMIDX_Body].isStop()) {
-        field_0xD5E = 100;
-        if (field_0xD7E) {
+        mCatchTimer = 100;
+        if (mbSubstateFlag) {
             if (mAnmIDShoulderL != ANM_Call) {
                 setAnm("CatchLoop", ANM_CatchLoop, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
             } else {
@@ -2347,55 +2347,55 @@ void dAcGirahimu2_c::executeState_Catch() {
     sLib::chaseAngle(mRotation.y.ref(), cLib::targetAngleY(mPosition, dAcPy_c::GetLink()->mPosition), 0x500);
 }
 void dAcGirahimu2_c::finalizeState_Catch() {
-    mCallback.field_0x04E = false;
+    mCallback.mbTrackSword = false;
     mbCatchingPlayerSword = false;
     mCollider.CoSet();
     mCallback.mSlerpFactorTarget = 1.0f;
     if ((s32)getFromParams(0, 0xFF) != 0xFF) {
         SceneflagManager::sInstance->unsetFlag(mRoomID, getFromParams(0, 0xFF));
     }
-    field_0xD66 = 0;
-    mCallback.field_0x2BC = 0;
-    vt_0x1FC();
+    mHandHoldTimer = 0;
+    mCallback.mHandRRetargetTimer = 0;
+    vanishKnives();
 }
 
-void dAcGirahimu2_c::fn_228_80A0() {
-    if (field_0xD6C == 6 || field_0xD6C == 8) {
+void dAcGirahimu2_c::applyCollisionModePost() {
+    if (mCollisionMode == COLLISION_MODE_EVADE || mCollisionMode == COLLISION_MODE_ESCAPE) {
         mbVulnerable = true;
     }
 
-    if (field_0xD6C == 6) {
+    if (mCollisionMode == COLLISION_MODE_EVADE) {
         mCcBody.SetTgType(~(AT_TYPE_COMMON0 | AT_TYPE_SWORD));
     }
 }
 
-void dAcGirahimu2_c::fn_228_80E0() {
-    if (field_0xD6C == 0) {
+void dAcGirahimu2_c::checkCollisionByMode() {
+    if (mCollisionMode == COLLISION_MODE_NONE) {
         return;
     }
 
-    if (field_0xD6C == 6 || field_0xD6C == 8) {
+    if (mCollisionMode == COLLISION_MODE_EVADE || mCollisionMode == COLLISION_MODE_ESCAPE) {
         mbVulnerable = true;
     }
 
     mCcBody.SetR(30.0f);
-    if (vt_0x1E0()) {
+    if (checkCollisionCommon()) {
         return;
     }
 
-    switch (field_0xD6C) {
-        case 1:
-            if (fn_228_4CD0(mPlayerAttackDir)) {
+    switch (mCollisionMode) {
+        case COLLISION_MODE_CATCH:
+            if (isCutAlongKnifeLine(mPlayerAttackDir)) {
                 mCcHand.ClrTgSet();
             }
-            vt_0x1E4();
+            checkCollisionCatch();
             break;
-        case 5:  vt_0x234(); break;
-        case 6:  fn_228_4C20(); break;
-        case 11: fn_228_4A30(); break;
-        case 7:  vt_0x1EC(); break;
-        case 8:  vt_0x1F0(); break;
-        case 9:  fn_228_5400(); break;
+        case COLLISION_MODE_SWORD_ATTACK: checkCollisionDualSwordAttack(); break;
+        case COLLISION_MODE_EVADE: checkCollisionEvade(); break;
+        case COLLISION_MODE_TWO_SWORD_ATTACK: checkCollisionTwoSwordAttack(); break;
+        case COLLISION_MODE_STUNNED: checkCollisionStunned(); break;
+        case COLLISION_MODE_ESCAPE: checkCollisionEscape(); break;
+        case COLLISION_MODE_SWORD_GUARD: checkCollisionSwordGuard(); break;
         default: mCcBody.ClrTgSet(); break;
     }
     if (mMdlSwordA.getCollider().findAtHit()) {
@@ -2405,60 +2405,60 @@ void dAcGirahimu2_c::fn_228_80E0() {
     }
 }
 
-void dAcGirahimu2_c::fn_228_82C0() {
-    mVec3_c v0 = mPosition;
-    mVec3_c v1(0.0f, 100.0f, 200.0f);
-    v1.rotY(mRotation.y);
-    v0 += v1;
-    v0.y = mCallback.mArmRTranslation.y;
+void dAcGirahimu2_c::spawnSpinKnives() {
+    mVec3_c center = mPosition;
+    mVec3_c offset(0.0f, 100.0f, 200.0f);
+    offset.rotY(mRotation.y);
+    center += offset;
+    center.y = mCallback.mArmRTranslation.y;
 
     int rnd = cM::rndInt(90);
-    mAng a0;
-    mAng a1;
+    mAng baseAngle;
+    mAng angleStep;
     mVec3_c spacing(0.0f, 0.0f, 0.0f);
     dAcObjGirahimuKnife_c::Pattern_e pattern;
-    switch (field_0x220C) {
+    switch (mSpinKnifePhase) {
         case 0: {
-            mAng a0;
-            a1 = 0x8000;
-            if (rnd >= 60 && mKnifeVolleyState == 2) {
-                a0 = 0;
+            mAng baseAngle;
+            angleStep = 0x8000;
+            if (rnd >= 60 && mKnifeVolleyState == KNIFE_FORMATION_VERTICAL) {
+                baseAngle = 0;
                 spacing.set(100.0f, 65.0f, 0.0f);
                 pattern = dAcObjGirahimuKnife_c::PATTERN_U_D;
-                field_0x2210 = 8;
-                mKnifeVolleyState = 2;
-            } else if (rnd >= 30 && mKnifeVolleyState == 1) {
+                mKnifeLineMask = KNIFE_LINE_U_D;
+                mKnifeVolleyState = KNIFE_FORMATION_VERTICAL;
+            } else if (rnd >= 30 && mKnifeVolleyState == KNIFE_FORMATION_DIAGONAL) {
                 if (cM::rndInt(100) >= 50) {
-                    a0 = 0x2000;
+                    baseAngle = 0x2000;
                     spacing.set(100.0f, 65.0f, 0.0f);
                     pattern = dAcObjGirahimuKnife_c::PATTERN_RD_LU;
-                    field_0x2210 = 4;
+                    mKnifeLineMask = KNIFE_LINE_RD_LU;
                 } else {
-                    a0 = -0x2000;
+                    baseAngle = -0x2000;
                     spacing.set(100.0f, 65.0f, 0.0f);
                     pattern = dAcObjGirahimuKnife_c::PATTERN_RU_LD;
-                    field_0x2210 = 2;
+                    mKnifeLineMask = KNIFE_LINE_RU_LD;
                 }
-                mKnifeVolleyState = 1;
-            } else if (mKnifeVolleyState != 0) {
-                a0 = 0x4000;
+                mKnifeVolleyState = KNIFE_FORMATION_DIAGONAL;
+            } else if (mKnifeVolleyState != KNIFE_FORMATION_HORIZONTAL) {
+                baseAngle = 0x4000;
                 spacing.set(100.0f, 65.0f, 0.0f);
                 pattern = dAcObjGirahimuKnife_c::PATTERN_R_L;
-                field_0x2210 = 1;
-                mKnifeVolleyState = 0;
+                mKnifeLineMask = KNIFE_LINE_R_L;
+                mKnifeVolleyState = KNIFE_FORMATION_HORIZONTAL;
             } else {
-                a0 = 0;
+                baseAngle = 0;
                 spacing.set(100.0f, 65.0f, 0.0f);
                 pattern = dAcObjGirahimuKnife_c::PATTERN_U_D;
-                field_0x2210 = 8;
-                mKnifeVolleyState = 2;
+                mKnifeLineMask = KNIFE_LINE_U_D;
+                mKnifeVolleyState = KNIFE_FORMATION_VERTICAL;
             }
             startSound(SE_Girahim_MAGIC_KNIFE_APPEAR);
 
             for (int i = 0; i < 2; ++i) {
-                mVec3_c spawnPos = v0;
+                mVec3_c spawnPos = center;
                 mVec3_c adjustedSpacing = spacing;
-                adjustedSpacing.rotZ(a0 + i * a1);
+                adjustedSpacing.rotZ(baseAngle + i * angleStep);
                 mVec3_c adjustedSpacing1 = adjustedSpacing;
                 adjustedSpacing1.rotY(mRotation.y);
                 spawnPos += adjustedSpacing1;
@@ -2476,38 +2476,38 @@ void dAcGirahimu2_c::fn_228_82C0() {
                 }
 
                 if (pKnife != nullptr) {
-                    spawnPos.y += v0.y;
+                    spawnPos.y += center.y;
                     mKnives[i].get()->setTarget(spawnPos);
-                    pKnife->setState(4);
+                    pKnife->setState(dAcObjGirahimuKnife_c::WAIT_TYPE_SPIN);
                 }
             }
         } break;
         case 1: {
-            mAng a0, a1;
-            a1 = 0x4000;
-            if (rnd >= 50 && mKnifeVolleyState != 2) {
-                field_0x2210 = 9;
-                a0 = 0;
+            mAng baseAngle, angleStep;
+            angleStep = 0x4000;
+            if (rnd >= 50 && mKnifeVolleyState != KNIFE_FORMATION_VERTICAL) {
+                mKnifeLineMask = KNIFE_LINE_U_D | KNIFE_LINE_R_L;
+                baseAngle = 0;
                 spacing.set(0.0f, 65.0f, 100.0f);
-                mKnifeVolleyState = 2;
-            } else if (mKnifeVolleyState != 1) {
-                field_0x2210 = 6;
-                a0 = 0x2000;
+                mKnifeVolleyState = KNIFE_FORMATION_VERTICAL;
+            } else if (mKnifeVolleyState != KNIFE_FORMATION_DIAGONAL) {
+                mKnifeLineMask = KNIFE_LINE_RD_LU | KNIFE_LINE_RU_LD;
+                baseAngle = 0x2000;
                 spacing.set(0.0f, 65.0f, 100.0f);
-                mKnifeVolleyState = 1;
+                mKnifeVolleyState = KNIFE_FORMATION_DIAGONAL;
             } else {
-                field_0x2210 = 9;
-                a0 = 0;
+                mKnifeLineMask = KNIFE_LINE_U_D | KNIFE_LINE_R_L;
+                baseAngle = 0;
                 spacing.set(0.0f, 65.0f, 100.0f);
-                mKnifeVolleyState = 2;
+                mKnifeVolleyState = KNIFE_FORMATION_VERTICAL;
             }
             startSound(SE_Girahim_MAGIC_KNIFE_APPEAR);
 
             for (int i = 0; i < 4; ++i) {
-                mVec3_c spawnPos = v0;
+                mVec3_c spawnPos = center;
                 mVec3_c adjustedSpacing = spacing;
 
-                adjustedSpacing.rotZ(a0 + a1 * i);
+                adjustedSpacing.rotZ(baseAngle + angleStep * i);
                 spawnPos += adjustedSpacing;
                 spawnPos.x = mPosition.x;
                 spawnPos.z = mPosition.z;
@@ -2522,9 +2522,9 @@ void dAcGirahimu2_c::fn_228_82C0() {
                 }
 
                 if (pKnife != nullptr) {
-                    spawnPos.y += v0.y;
+                    spawnPos.y += center.y;
                     mKnives[i].get()->setTarget(spawnPos);
-                    if (mKnifeVolleyState != 1) {
+                    if (mKnifeVolleyState != KNIFE_FORMATION_DIAGONAL) {
                         if (i % 2 == 0) {
                             pKnife->setPattern(dAcObjGirahimuKnife_c::PATTERN_U_D);
                         } else {
@@ -2537,17 +2537,17 @@ void dAcGirahimu2_c::fn_228_82C0() {
                             pKnife->setPattern(dAcObjGirahimuKnife_c::PATTERN_RD_LU);
                         }
                     }
-                    pKnife->setState(4);
+                    pKnife->setState(dAcObjGirahimuKnife_c::WAIT_TYPE_SPIN);
                 }
             }
         } break;
     }
 }
 
-void dAcGirahimu2_c::vt_0x1FC() {
-    for (int i = 0; i < 15; ++i) {
+void dAcGirahimu2_c::vanishKnives() {
+    for (int i = 0; i < KNIFE_COUNT; ++i) {
         if (mKnives[i].isLinked()) {
-            mKnives[i].get()->field_0x78E = true;
+            mKnives[i].get()->mbVanish = true;
         }
     }
 }
@@ -2580,16 +2580,16 @@ void dAcGirahimu2_c::changeStateGetPlayerSword() {
     changeState(StateID_GetSword);
 }
 
-bool dAcGirahimu2_c::vt_0x210() {
+bool dAcGirahimu2_c::checkCreateKnife() {
     if (--mCreateKnifeTimer == 1) {
         changeState(StateID_CreateKnife);
-        mCallback.field_0x2BC = 0;
+        mCallback.mHandRRetargetTimer = 0;
         return true;
     }
     return false;
 }
 
-void dAcGirahimu2_c::vt_0x230() {
+void dAcGirahimu2_c::setWalkAnm() {
     if (mbSpawnedSwords) {
         setAnm("WalkBtB", ANM_Walk, nullptr, m3d::PLAY_MODE_4, 15.0f, 1.0f);
     } else {
@@ -2617,8 +2617,8 @@ bool dAcGirahimu2_c::isNearHalfHealth() {
     return mbSpawnedSwords && getHealth() <= 400;
 }
 
-void dAcGirahimu2_c::vt_0x234() {
-    vt_0x1F4();
+void dAcGirahimu2_c::checkCollisionDualSwordAttack() {
+    configurePoseShield();
     cCcD_Obj *pCc = mCollider.findTgHit();
     if (pCc != nullptr && pCc->GetTgAtHitType() == AT_TYPE_SWORD) {
         if (pCc == &mCcSwordR || pCc == &mCcSwordL) {

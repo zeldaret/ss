@@ -70,7 +70,7 @@ void dAcObjGirahimuKnife_c::init() {
     field_0x793 = true;
     field_0x750.set(0.0f, 0.0f, 0.0f);
     mGravity = 0.0f;
-    field_0x792 = true;
+    mbSpinning = true;
     mStts.SetRank(12);
     mMaxFallSpeed = -6000.0f;
     mBoundingBox.Set(mVec3_c(-100.0f, -100.0f, -100.0f), mVec3_c(100.0f, 100.0f, 100.0f));
@@ -150,17 +150,17 @@ void dAcObjGirahimuKnife_c::executeState_Wait() {
         mSph0.OnTgSet();
     }
 
-    if (mState == 4) {
+    if (mState == WAIT_TYPE_SPIN) {
         changeState(StateID_SpinWait);
-    } else if (mState == 5) {
+    } else if (mState == WAIT_TYPE_SPIN_FREE) {
         changeState(StateID_SpinFreeWait);
-    } else if (mState == 6) {
+    } else if (mState == WAIT_TYPE_CIRCLE) {
         changeState(StateID_CircleWait);
-    } else if (mState == 8) {
+    } else if (mState == WAIT_TYPE_FREE) {
         changeState(StateID_FreeWait);
     } else {
         fn_239_2B10();
-        fn_239_1DB0(field_0x6D8, field_0x744);
+        fn_239_1DB0(mOwnerPosition, field_0x744);
         field_0x778 += 0x500;
         fn_239_1C40();
     }
@@ -179,7 +179,7 @@ void dAcObjGirahimuKnife_c::initializeState_Attack() {
     mGravity = 0.0f;
     field_0x78C = true;
 
-    if (mState != 6) {
+    if (mState != WAIT_TYPE_CIRCLE) {
         sSomething2 = 1;
     }
 
@@ -246,8 +246,8 @@ void dAcObjGirahimuKnife_c::initializeState_Return() {
     mSph1.SetAt_0xE(0);
     mGravity = 1.0f;
 
-    mVec3_c v0 = field_0x6D8;
-    mVec3_c v1 = mPosition - field_0x6D8;
+    mVec3_c v0 = mOwnerPosition;
+    mVec3_c v1 = mPosition - mOwnerPosition;
     mVec3_c pos(cM::rndFX(50.0f), 100.0f + cM::rndFX(50.0f), -100.0f);
     pos.rotY(v1.atan2sX_Z());
 
@@ -280,7 +280,7 @@ void dAcObjGirahimuKnife_c::finalizeState_Return() {}
 void dAcObjGirahimuKnife_c::initializeState_Hit() {
     mGravity = 1.0f;
     mSph1.ClrAtSet();
-    if (mState == 8) {
+    if (mState == WAIT_TYPE_FREE) {
         mSph1.ClrAtSet();
         mSph0.ClrTgSet();
     }
@@ -326,10 +326,10 @@ void dAcObjGirahimuKnife_c::executeState_SpinWait() {
             static_cast<dAcGirahimuBase_c *>(pEn)->mCreateKnifeTimer = 120;
         }
     }
-    fn_239_1DB0(field_0x6D8, field_0x744);
+    fn_239_1DB0(mOwnerPosition, field_0x744);
     field_0x778 += 0x500;
     fn_239_1C40();
-    if (field_0x792) {
+    if (mbSpinning) {
         holdSound(SE_OGhKf_SPIN_LV);
     }
 }
@@ -343,7 +343,7 @@ void dAcObjGirahimuKnife_c::initializeState_SpinWaitPreAttack() {
     mSph0.SetTgShieldType(~AT_TYPE_NONE);
     field_0x744.x *= 1.5f;
     field_0x744.z = 50.0f;
-    field_0x792 = false;
+    mbSpinning = false;
 }
 void dAcObjGirahimuKnife_c::executeState_SpinWaitPreAttack() {
     if (!dAcPy_c::GetLink()->isAttacking()) {
@@ -353,7 +353,7 @@ void dAcObjGirahimuKnife_c::executeState_SpinWaitPreAttack() {
     }
 
     field_0x778 += 0x500;
-    if (field_0x78E) {
+    if (mbVanish) {
         mSph1.ClrCoSet();
         mSph0.ClrCoSet();
         if (sLib::chase(&field_0x75C.y, 0.0f, 0.1f)) {
@@ -365,7 +365,7 @@ void dAcObjGirahimuKnife_c::executeState_SpinWaitPreAttack() {
     mSph1.ClrAtSet();
     mSph0.SetR(50.0f);
     fn_239_2B10();
-    fn_239_1DB0(field_0x6D8, field_0x744);
+    fn_239_1DB0(mOwnerPosition, field_0x744);
     fn_239_1C40();
 }
 void dAcObjGirahimuKnife_c::finalizeState_SpinWaitPreAttack() {
@@ -391,7 +391,7 @@ void dAcObjGirahimuKnife_c::executeState_SpinFreeWait() {
     field_0x78F = true;
     mSph0.ClrTgSet();
     fn_239_2B10();
-    fn_239_2110(field_0x6D8, 150.0f, 0x4000);
+    fn_239_2110(mOwnerPosition, 150.0f, 0x4000);
     fn_239_1C40();
 }
 void dAcObjGirahimuKnife_c::finalizeState_SpinFreeWait() {
@@ -412,7 +412,7 @@ void dAcObjGirahimuKnife_c::executeState_FreeWait() {
     mSph0.SetR(50.0f);
     field_0x78F = true;
     fn_239_2B10();
-    fn_239_1DB0(field_0x6D8, field_0x744);
+    fn_239_1DB0(mOwnerPosition, field_0x744);
     field_0x778 += 0x500;
     fn_239_1C40();
 }
@@ -461,7 +461,7 @@ void dAcObjGirahimuKnife_c::finalizeState_CircleWait() {
 }
 
 void dAcObjGirahimuKnife_c::fn_239_1C40() {
-    if (field_0x78E != 0) {
+    if (mbVanish != 0) {
         mSph1.ClrCoSet();
         mSph0.ClrCoSet();
         if (sLib::chase(&field_0x75C.y, 0.0f, 0.1f) != false) {
@@ -471,9 +471,9 @@ void dAcObjGirahimuKnife_c::fn_239_1C40() {
         sLib::chase(&field_0x75C.y, 1.2f, 0.1f);
     }
 
-    if (field_0x792) {
+    if (mbSpinning) {
         field_0x6F6.x = field_0x6F6.x + 0x1700;
-        field_0x6F6.y = field_0x6F0.y + 0x4000;
+        field_0x6F6.y = mOwnerRotation.y + 0x4000;
         field_0x6F6.z = field_0x6F6.z + 0x1700;
         field_0x714.ZXYrotS(field_0x6F6);
     } else {
@@ -493,7 +493,7 @@ void dAcObjGirahimuKnife_c::fn_239_1C40() {
 void dAcObjGirahimuKnife_c::fn_239_1DB0(const mVec3_c &i_base, const mVec3_c &i_target) {
     mVec3_c base = i_base;
     mVec3_c target = i_target;
-    target.rotY(field_0x6F0.y);
+    target.rotY(mOwnerRotation.y);
 
     mVec3_c toGoal = 0.05f * (base + target - mPosition);
     toGoal += mVelocity;
@@ -519,19 +519,19 @@ void dAcObjGirahimuKnife_c::fn_239_1F50(const mVec3_c &i_target, f32 add) {
 
 // NONMATCHING - UGH
 void dAcObjGirahimuKnife_c::fn_239_2110(const mVec3_c &i_target, f32 add, s16 ang) {
-    if (field_0x792) {
+    if (mbSpinning) {
         field_0x780 += mAng(0x400);
     }
     mVec3_c target = i_target;
     mVec3_c front(0.0f, 0.0f, field_0x77C);
 
     mMtx_c m;
-    m.YrotS(field_0x6F0.y + field_0x780);
+    m.YrotS(mOwnerRotation.y + field_0x780);
     m.multVec(front, front);
 
-    m.YrotS(field_0x6F0.y);
+    m.YrotS(mOwnerRotation.y);
     m.XrotM(ang);
-    m.YrotM(-field_0x6F0.y);
+    m.YrotM(-mOwnerRotation.y);
     m.multVec(front, front);
 
     mVec3_c goal = target + front;
@@ -545,17 +545,17 @@ void dAcObjGirahimuKnife_c::setTarget(const mVec3_c &t) {
     field_0x744.set(t);
 }
 
-void dAcObjGirahimuKnife_c::fn_239_2360(bool b0, bool b1, f32 zVel) {
-    if (b0 && !isWaiting()) {
+void dAcObjGirahimuKnife_c::shootForward(bool bOnlyIfWaiting, bool bHoming, f32 zVel) {
+    if (bOnlyIfWaiting && !isWaiting()) {
         return;
     }
 
-    field_0x790 = b1;
-    field_0x791 = b1;
+    field_0x790 = bHoming;
+    field_0x791 = bHoming;
 
     changeState(StateID_Attack);
     field_0x78F = true;
-    mVec3_c diff = dAcPy_c::GetLink()->mPosition - field_0x6D8;
+    mVec3_c diff = dAcPy_c::GetLink()->mPosition - mOwnerPosition;
     mAng toPlayer = diff.atan2sX_Z();
     mAngle.y = toPlayer;
     mVelocity.set(0.0f, 0.0f, zVel);
@@ -563,8 +563,8 @@ void dAcObjGirahimuKnife_c::fn_239_2360(bool b0, bool b1, f32 zVel) {
     field_0x6D6 = 0xFF;
 }
 
-void dAcObjGirahimuKnife_c::fn_239_2460(bool b0, bool b1, f32 velMult) {
-    if (b0 && !isWaiting()) {
+void dAcObjGirahimuKnife_c::shootAtPlayer(bool bOnlyIfWaiting, bool b1, f32 velMult) {
+    if (bOnlyIfWaiting && !isWaiting()) {
         return;
     }
 
@@ -635,7 +635,7 @@ void dAcObjGirahimuKnife_c::updateMdlMatrix() {
 }
 
 void dAcObjGirahimuKnife_c::startEmitters() {
-    if (!field_0x792 && cM::isZero(VEC3LenSq(mVelocity))) {
+    if (!mbSpinning && cM::isZero(VEC3LenSq(mVelocity))) {
         return;
     }
     mGlowEmitterId = PARTICLE_RESOURCE_ID_MAPPING_686_;
@@ -662,7 +662,7 @@ void dAcObjGirahimuKnife_c::fn_239_2B10() {
                         field_0x78D = true;
                         sSomething2 = 0;
                         changeState(StateID_Return);
-                    } else if (field_0x792) {
+                    } else if (mbSpinning) {
                         mVec3_c force;
                         getReflectForce(mSph0, 20.0f, force);
                         force.rotY(dAcPy_c::GetLink()->mRotation.y);
@@ -689,7 +689,7 @@ void dAcObjGirahimuKnife_c::fn_239_2B10() {
                     getReflectForce(mSph0, 100.0f + cM::rndF(20.0f), force);
                     force.rotY(dAcPy_c::GetLink()->mRotation.y);
                     mVelocity.set(force);
-                    if (mState == 8) {
+                    if (mState == WAIT_TYPE_FREE) {
                         field_0x793 = false;
                     } else {
                         sSomething2 = 0;
@@ -709,7 +709,7 @@ void dAcObjGirahimuKnife_c::fn_239_2B10() {
     cCcD_Obj *pAtCc = mCollider.findAtHit();
     if (pAtCc != nullptr) {
         if (pAtCc->ChkAtShieldReflect()) {
-            if (mState == 8) {
+            if (mState == WAIT_TYPE_FREE) {
                 mVec3_c force = mPosition - dAcPy_c::GetLink()->mPosition;
                 force.y = 0.0f;
                 force.normalizeRS();
@@ -785,7 +785,7 @@ bool dAcObjGirahimuKnife_c::checkCutDir(s32 cutDir) {
 }
 
 void dAcObjGirahimuKnife_c::setWait() {
-    mState = 9;
+    mState = WAIT_TYPE_NONE;
     changeState(StateID_Wait);
 }
 
