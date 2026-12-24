@@ -63,7 +63,9 @@ void main(int argc, char **argv) {
     g_InitialTime = OSGetTime();
     dSystem::fixHeaps();
 
-    Mpls::initialize(argc, argv);
+    const int &movieArgc = argc;
+    char **const &movieArgv = argv;
+    Mpls::initialize(movieArgc, movieArgv);
     Mpls::tryLaunchMovie();
 
     OSThread *curThread = OSGetCurrentThread();
