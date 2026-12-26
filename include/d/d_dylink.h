@@ -19,10 +19,11 @@ private:
 
 namespace dDyl {
 
+void InitAsync();
 void initRelsArc();
-bool destroy();
+bool InitAsyncIsDone();
 bool isLinked(u16 relId);
-int tryLink(u16 relId);
+int LinkASync(u16 relId);
 
 } // namespace dDyl
 

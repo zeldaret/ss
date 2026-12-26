@@ -468,7 +468,7 @@ config.libs = [
             Object(Matching, "d/d_state.cpp"),
             Object(Matching, "d/d_stage_parse.cpp"),
             Object(Matching, "d/d_sys.cpp"),
-            Object(NonMatching, "d/d_sys_init.cpp"),
+            Object(Matching, "d/d_sys_init.cpp"),
             Object(Matching, "toBeSorted/arc_callback_handler.cpp"),
             Object(NonMatching, "d/d_video.cpp"),
             Object(NonMatching, "d/d_cursor_hit_check.cpp"),
