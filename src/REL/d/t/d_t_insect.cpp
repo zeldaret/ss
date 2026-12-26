@@ -118,8 +118,8 @@ int dTgInsect_c::actorPostCreate() {
         mStateMgr.changeState(StateID_WaitCreate);
     } else {
         if (isSpawnSubtype(SPAWN_BUG_MINIGAME)) {
-            for (s32 i = 0; i < (s32)ARRAY_LENGTH(field_0x1f8); i++) {
-                field_0x1f8[i] = 0;
+            for (s32 i = 0; i < (s32)ARRAY_LENGTH(mIsCaught); i++) {
+                mIsCaught[i] = 0;
             }
             mStateMgr.changeState(StateID_Wait);
         } else if (isTrialGateType()) {
@@ -289,16 +289,16 @@ void dTgInsect_c::executeState_WaitForceEscape() {
             if (warp->fn_0x90()) {
                 for (s32 i = 0; i < mInsectCount; i++) {
                     if (mLinks[i].isLinked()) {
-                        static_cast<dAcInsectButterfly_c *>(mLinks[i].get())->setKillSignal();
+                        static_cast<dAcInsectButterfly_c *>(mLinks[i].get())->setForceEscape();
                         mStateMgr.changeState(StateID_End);
                     }
                 }
             }
         }
-    } else if (isGoddessWallType() && mKillSignal) {
+    } else if (isGoddessWallType() && mForceEscape) {
         for (s32 i = 0; i < mInsectCount; i++) {
             if (mLinks[i].isLinked()) {
-                static_cast<dAcInsectButterfly_c *>(mLinks[i].get())->setKillSignal();
+                static_cast<dAcInsectButterfly_c *>(mLinks[i].get())->setForceEscape();
                 mStateMgr.changeState(StateID_End);
             }
         }
