@@ -524,7 +524,7 @@ void dAcOtubo_c::adjustRoll() {
         return;
     }
 
-    s32 adj = mSpeed * 182;
+    mAng adj = mSpeed * 182;
 
     mVec3_c vel = mVelocity;
     vel.y = 0.f;
@@ -534,7 +534,7 @@ void dAcOtubo_c::adjustRoll() {
     vel *= field_0x9D8 * field_0x9C8.sin();
 
     mAng old_9C8 = field_0x9C8;
-    field_0x9C8 += adj;
+    field_0x9C8 += adj.mVal;
 
     if (old_9C8.sin() * field_0x9C8.sin() < 0.f) {
         field_0x9D8 *= 0.75f;
