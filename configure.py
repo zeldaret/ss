@@ -2152,7 +2152,7 @@ config.libs = [
     Rel(NonMatching, "d_a_girahimu_sword_beam", "REL/d/a/d_a_girahimu_sword_beam.cpp"),
     Rel(NonMatching, "d_a_heartf", "REL/d/a/d_a_heartf.cpp"),
     Rel(NonMatching, "d_a_hidory_fire", "REL/d/a/d_a_hidory_fire.cpp"),
-    Rel(NonMatching, "d_a_insect_ant", "REL/d/a/d_a_insect_ant.cpp"),
+    Rel(Matching, "d_a_insect_ant", "REL/d/a/d_a_insect_ant.cpp"),
     Rel(NonMatching, "d_a_insect_beetle", "REL/d/a/d_a_insect_beetle.cpp"),
     Rel(Matching, "d_a_insect_butterfly", "REL/d/a/d_a_insect_butterfly.cpp"),
     Rel(Matching, "d_a_insect_cicada", "REL/d/a/d_a_insect_cicada.cpp"),
