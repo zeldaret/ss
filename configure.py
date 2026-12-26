@@ -441,6 +441,8 @@ config.libs = [
             Object(NonMatching, "d/a/e/d_a_en_base.cpp"),
             Object(NonMatching, "d/a/npc/d_a_npc.cpp"),
             Object(NonMatching, "toBeSorted/d_npc_common.cpp"),
+            Object(Matching, "toBeSorted/d_npc_anm.cpp"),
+            Object(NonMatching, "toBeSorted/d_npc_common_2.cpp"),
             Object(NonMatching, "d/a/npc/d_a_ordinary_npc.cpp"),
             Object(NonMatching, "d/d_ac_npc_kyui.cpp"),
             Object(Matching, "d/d_base.cpp"),

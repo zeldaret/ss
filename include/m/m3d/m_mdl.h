@@ -48,6 +48,10 @@ public:
             return &mpNodes[node];
         }
 
+        f32 getBlendRatio() const {
+            return mCalcRatio.get0x14();
+        }
+
     protected:
         /* 0x04 */ calcRatio_c mCalcRatio;
         /* 0x20 */ int mNumNode;
@@ -71,6 +75,10 @@ public:
     virtual void play() override;
     virtual bool setAnm(banm_c &) override;
     bool setAnm(banm_c &, f32);
+
+    f32 getBlendRatio() const {
+        return mpCallback->getBlendRatio();
+    }
 
 private:
     /** If we allocated the callback ourselves, this is what we need to free */
