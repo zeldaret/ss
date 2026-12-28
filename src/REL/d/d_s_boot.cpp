@@ -121,7 +121,7 @@ sFPhaseBase::sFPhaseState dScBoot_c::cb5() {
     if (!mpDvdCallback->isDone()) {
         return sFPhaseBase::PHASE_RETRY;
     } else {
-        mpDvdCallback->do_delete();
+        mpDvdCallback->destroy();
         return sFPhaseBase::PHASE_NEXT;
     }
 }

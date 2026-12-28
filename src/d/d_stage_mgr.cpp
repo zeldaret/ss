@@ -176,7 +176,7 @@ void dStageMgr_c::executeState_SoundLoadSceneData() {
 }
 
 void dStageMgr_c::finalizeState_SoundLoadSceneData() {
-    mpDvdCallback->do_delete();
+    mpDvdCallback->destroy();
     mpDvdCallback = nullptr;
 }
 
@@ -223,7 +223,7 @@ void dStageMgr_c::executeState_ReadObjectSound() {
 }
 
 void dStageMgr_c::finalizeState_ReadObjectSound() {
-    mpDvdCallback2->do_delete();
+    mpDvdCallback2->destroy();
     // mpDvdCallback2 = nullptr;
     unsetProcControl(ROOT_DISABLE_EXECUTE);
     unsetProcControl(ROOT_DISABLE_DRAW);

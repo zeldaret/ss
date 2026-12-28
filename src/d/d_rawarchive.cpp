@@ -80,7 +80,7 @@ bool dRawArcEntry_c::destroy(void *arg) {
         mpData = mpDvdReq->getArcBinary();
         mAmountRead = mpDvdReq->mAmountRead;
         mpCommandHeap = mpDvdReq->mHeap;
-        mpDvdReq->do_delete();
+        mpDvdReq->destroy();
         mpDvdReq = nullptr;
     }
 
@@ -178,7 +178,7 @@ dArcResult_e dRawArcEntry_c::ensureLoadedMaybe(void *callbackArg) {
         }
 
         mpCommandHeap = mpDvdReq->mHeap;
-        mpDvdReq->do_delete();
+        mpDvdReq->destroy();
         mpDvdReq = nullptr;
         if (mpArc == nullptr) {
             return D_ARC_RESULT_ERROR_INTERNAL;

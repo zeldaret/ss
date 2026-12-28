@@ -38,7 +38,7 @@ void *loader_c::request(const char *path, u8 mountDirection, EGG::Heap *heap) {
         mpBuffer = mpCommand->mDataPtr;
         mSize = mpCommand->mAmountRead;
         mpCommand->mDataPtr = nullptr;
-        mpCommand->do_delete();
+        mpCommand->destroy();
         mpCommand = nullptr;
         return mpBuffer;
     } else {

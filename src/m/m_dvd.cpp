@@ -93,15 +93,16 @@ EGG::Heap *getArchiveHeap() {
     return l_ArchiveHeap;
 }
 
-void *MyThread_c::run(mDvd_param_c *dvd) {
-    dvd->mainLoop();
+// from NSMBW
+void *main(void *param) {
+    static_cast<mDvd_param_c *>(param)->mainLoop();
     return nullptr;
 }
 
 MyThread_c::MyThread_c(int priority, EGG::Heap *heap) : EGG::Thread(0x4000, 0, priority, heap) {}
 
 void *MyThread_c::run() {
-    return run(mDvd_param_c::mInstance);
+    return main(mDvd_param_c::mInstance);
 }
 
 void create(int priority, EGG::Heap *commandHeap, EGG::Heap *archiveHeap, EGG::Heap *threadHeap) {
@@ -171,7 +172,7 @@ u32 IsExistPath(const char *path) {
 mDvd_param_c *mDvd_param_c::mInstance;
 
 mDvd_command_c::~mDvd_command_c() {
-    waitUntilDone();
+    waitDone();
 }
 
 void *mDvd_command_c::operator new(size_t size) {
@@ -182,18 +183,20 @@ void mDvd_command_c::operator delete(void *ptr) {
     EGG::Heap::free(ptr, mDvd::l_CommandHeap);
 }
 
-void mDvd_command_c::done() {
+void mDvd_command_c::clear() {
     doClear();
 }
 
 void mDvd_command_c::doClear() {}
 
-void mDvd_command_c::waitDone() {
+// from NSMBW
+void mDvd_command_c::done() {
     mStatus = 1;
     OSWakeupThread(&mDvd_param_c::mInstance->mThreadQueue2);
 }
 
-void mDvd_command_c::waitUntilDone() {
+// from NSMBW
+void mDvd_command_c::waitDone() const {
     while (mStatus == 0) {
         OSSleepThread(&mDvd_param_c::mInstance->mThreadQueue2);
     }
@@ -289,15 +292,16 @@ mDvd_command_c::mDvd_command_c() {
     mStatus = 0;
 }
 
-void mDvd_command_c::do_delete() {
+// from NSMBW
+void mDvd_command_c::destroy() {
     delete this;
 }
 
 void mDvd_command_c::destroy(mDvd_command_c **cmd) {
     // TODO fake match, this looks like an inlined dtor
     if (cmd != nullptr && cmd != nullptr && *cmd != nullptr) {
-        (*cmd)->done();
-        (*cmd)->do_delete();
+        (*cmd)->clear();
+        (*cmd)->destroy();
         *cmd = nullptr;
     }
 }
@@ -326,7 +330,7 @@ mDvd_callback_c *mDvd_callback_c::createOrDie(dvdReadCallback cb, void *cbData) 
 
 u32 mDvd_callback_c::execute() {
     mCallbackResult = (mCallback)(mCallbackData);
-    waitDone();
+    done();
     return (bool)mCallbackResult;
 }
 
@@ -467,7 +471,7 @@ u32 mDvd_mountMemArchive_c::execute() {
         }
         mAmountRead = 0;
     }
-    waitDone();
+    done();
     return (bool)mDataPtr;
 }
 
@@ -540,7 +544,7 @@ mDvd_toMainRam_arc_c::createOrDie(EGG::Archive *arc, const char *path, int mount
 u32 mDvd_toMainRam_arc_c::execute() {
     EGG::Heap *heap = mHeap != nullptr ? mHeap : mDvd::l_ArchiveHeap;
     mDataPtr = mArcPtr->getFileFast(mEntryNum, heap, mMountDirection == 1 ? 0x20 : -0x20);
-    waitDone();
+    done();
     return (bool)mDataPtr;
 }
 
@@ -594,7 +598,7 @@ u32 mDvd_toMainRam_normal_c::execute() {
         mAmountRead = amountRead;
         mFileSize = fileSize;
     }
-    waitDone();
+    done();
     return (bool)mDataPtr;
 }
 

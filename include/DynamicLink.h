@@ -77,20 +77,20 @@ struct DynamicModuleControl : DynamicModuleControlBase {
     /* 0x10 */ UNKWORD unk_16;
     /* 0x14 */ OSModuleHeader *mModule;
     /* 0x18 */ void *mBss;
-    /* 0x1C */ UNKWORD unk_24;
+    /* 0x1C */ UNKWORD mPrologReturn;
     /* 0x20 */ const char *mName;
     /* 0x24 */ u8 mResourceType;
-    /* 0x25 */ u8 unk_33;
-    /* 0x28 */ UNKWORD unk_40;
+    /* 0x25 */ u8 mLoadCount;
+    /* 0x28 */ UNKWORD mModuleSize;
     /* 0x2C */ mDvd_callback_c *mDvdCallbackRequest;
     /* 0x30 */ EGG::ExpHeap *mHeap;
     /* 0x34 */ DbMapFile mpRelMapFile;
 
+    // from NSMBW
     static u32 sAllocBytes;
-    static mDvd_toMainRam_base_c *sDvdFile;
     static EGG::ExpHeap *sDylinkHeap;
-    static u32 sCurrentAllocatableSize;
-    static u32 sTotalFreeSize;
+    static u32 sHeapMinAllocatableSize;
+    static u32 sHeapMinTotalFreeSize;
     static EGG::Archive *sArchive;
 
     static const char *sRelsDir;
