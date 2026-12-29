@@ -698,7 +698,7 @@ void dSys_c::execute() {
 
     if (dState::fn_80062EC0()) {
         cCounter_c::IncrementGameFrame();
-        cCounter_c::IncrementUnkCounter();
+        cCounter_c::IncrementExeFrame();
     }
 
     m3d::calcWorld(0);
