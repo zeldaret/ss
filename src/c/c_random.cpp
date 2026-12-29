@@ -10,6 +10,7 @@ u32 l_RANDOM_ADD = 0x3C6EF35F;
 
 // This decompiled terribly but at least it matches
 // Original algorithm: https://s3.amazonaws.com/nrbook.com/book_C210_pdf/chap07c.pdf (page 284-285)
+// Unlike the original algorithm, the upper 32 bits of the 64-bit result are added to the lower 32 bits
 inline u32 cRandom_c::ranqdStep() {
 
     // Variables must be declared in this order or there will be regswaps
