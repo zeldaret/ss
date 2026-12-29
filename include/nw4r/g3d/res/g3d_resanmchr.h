@@ -272,6 +272,11 @@ public:
         return ofs_to_obj<ResDic>(ref().toChrDataDic).GetIndex(name);
     }
 
+    const char *GetName() const {
+        const ResAnmChrData &r = ref();
+        return ofs_to_ptr<const char>(r.name);
+    }
+
     int GetNumFrame() const {
         return ref().info.numFrame;
     }

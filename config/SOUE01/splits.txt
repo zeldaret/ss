@@ -165,7 +165,17 @@ d/a/npc/d_a_npc.cpp:
 	.bss        start:0x80597030 end:0x805972E0
 
 toBeSorted/d_npc_common.cpp:
-	.text       start:0x8003F720 end:0x800462D0 align:16
+	.text       start:0x8003F720 end:0x80041250 align:16
+
+toBeSorted/d_npc_anm.cpp:
+	.text       start:0x80041250 end:0x80044580 align:16
+	.rodata     start:0x804DC020 end:0x804DC030
+	.data       start:0x805020C0 end:0x80502180
+	.sdata      start:0x80571A78 end:0x80571AC0
+	.sdata2     start:0x80576DF0 end:0x80576E00
+
+toBeSorted/d_npc_common_2.cpp:
+	.text       start:0x80044580 end:0x800462D0 align:16
 
 d/a/npc/d_a_ordinary_npc.cpp:
 	.text       start:0x800462D0 end:0x8004D810 align:16

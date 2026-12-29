@@ -6,6 +6,7 @@ mw_comment_version: 15
 quick_analysis: true
 force_active: [
   "searchBaseByID__10fManager_cF9fBaseID_e",
+  "getPrevAnm__16dNpcAnmChrPair_cCFv",
   "ProcessLinefeed__Q34nw4r2ut19TagProcessorBase<c>FPQ34nw4r2ut15PrintContext<c>",
   "ProcessTab__Q34nw4r2ut19TagProcessorBase<c>FPQ34nw4r2ut15PrintContext<c>",
   "ProcessLinefeed__Q34nw4r2ut19TagProcessorBase<w>FPQ34nw4r2ut15PrintContext<w>",
