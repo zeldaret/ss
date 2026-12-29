@@ -228,6 +228,10 @@ public:
         return VEC3DistSq(*this, to);
     }
 
+    mVec3_c cross(const mVec3_c &b) const {
+        return mVec3_c(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+    }
+
     f32 squareMagXZ() const {
         return x * x + z * z;
     }

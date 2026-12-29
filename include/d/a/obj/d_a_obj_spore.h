@@ -16,8 +16,14 @@ public:
     bool isGlitteringSpore() const {
         return getSporeType() == 1;
     }
+    f32 getRadius() const {
+        return mRadius;
+    }
 
 private:
+    /* 0x330 */ u8 _0x330[0x504 - 0x330];
+    /* 0x504 */ f32 mRadius; // Copy of the collision sphere radius
+
     static fLiMgBa_c sSpores;
 };
 
