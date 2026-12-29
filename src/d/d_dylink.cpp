@@ -227,70 +227,60 @@ bool copyRelFromDvdToNand(char *relPath, char *tmpRelPath, EGG::Heap *heap) {
     NANDFileInfo nandFileInfo;
 
     s32 entryNum = DVDConvertPathToEntrynum(relPath);
-    if (entryNum < 0 || !DVDFastOpen(entryNum, &dvdFileInfo)) {
-        goto err;
-    }
+    if (entryNum >= 0 && DVDFastOpen(entryNum, &dvdFileInfo)) {
+        u32 sizeRead = 0;
+        u32 fileSize = ROUND_UP(dvdFileInfo.size, 0x20);
+        NANDResult deleteResult = NANDDelete(tmpRelPath);
+        if ((deleteResult == NAND_RESULT_OK || deleteResult == NAND_RESULT_NOEXISTS) &&
+            NANDCreate(tmpRelPath, NAND_PERM_RUSR | NAND_PERM_WUSR, 0) == NAND_RESULT_OK &&
+            NANDOpen(tmpRelPath, &nandFileInfo, 2) == NAND_RESULT_OK) {
+            sLib::printf("BufferSize %u KB\n", BUFFER_SIZE / 0x400);
 
-    u32 sizeRead = 0;
-    u32 fileSize = ROUND_UP(dvdFileInfo.size, 0x20);
-    NANDResult deleteResult = NANDDelete(tmpRelPath);
-    if (deleteResult != NAND_RESULT_OK && deleteResult != NAND_RESULT_NOEXISTS) {
-        goto end;
-    }
+            void *buf = heap->alloc(BUFFER_SIZE, 0x20);
+            if (buf != nullptr) {
+                {
+                    int chunkSize = BUFFER_SIZE;
+                    chunkSize /= 2;
+                    UnkNandStruct nandStructs[2];
 
-    if (NANDCreate(tmpRelPath, NAND_PERM_RUSR | NAND_PERM_WUSR, 0) != NAND_RESULT_OK ||
-        NANDOpen(tmpRelPath, &nandFileInfo, 2) != NAND_RESULT_OK) {
-        goto end;
-    }
+                    nandStructs[0].open(entryNum, &nandFileInfo);
+                    nandStructs[1].open(entryNum, &nandFileInfo);
 
-    sLib::printf("BufferSize %u KB\n", BUFFER_SIZE / 0x400);
+                    // dispatch multiple requests to load parts of the profile REL in parallel
+                    int whichThread = 0;
+                    for (; sizeRead < fileSize; sizeRead += chunkSize) {
+                        if (chunkSize > fileSize - sizeRead) {
+                            chunkSize = fileSize - sizeRead;
+                        }
+                        if (!startDvdRead(
+                                &nandStructs[whichThread], ((u8 *)buf) + whichThread * BUFFER_SIZE / 2, chunkSize,
+                                /* offset */ sizeRead
+                            )) {
+                            break;
+                        }
 
-    void *buf = heap->alloc(BUFFER_SIZE, 0x20);
-    if (buf != nullptr) {
-        {
-            int chunkSize = BUFFER_SIZE;
-            chunkSize /= 2;
-            UnkNandStruct nandStructs[2];
+                        whichThread ^= 1;
+                    }
 
-            nandStructs[0].open(entryNum, &nandFileInfo);
-            nandStructs[1].open(entryNum, &nandFileInfo);
+                    nandStructs[0].waitForFinalization();
+                    nandStructs[1].waitForFinalization();
 
-            // dispatch multiple requests to load parts of the profile REL in parallel
-            int whichThread = 0;
-            for (; sizeRead < fileSize; sizeRead += chunkSize) {
-                if (chunkSize > fileSize - sizeRead) {
-                    chunkSize = fileSize - sizeRead;
+                    if (nandStructs[0].isError() || nandStructs[1].isError()) {
+                        sizeRead = 0;
+                    }
                 }
-                if (!startDvdRead(
-                        &nandStructs[whichThread], ((u8 *)buf) + whichThread * BUFFER_SIZE / 2, chunkSize,
-                        /* offset */ sizeRead
-                    )) {
-                    break;
-                }
 
-                whichThread ^= 1;
+                heap->free(buf);
             }
 
-            nandStructs[0].waitForFinalization();
-            nandStructs[1].waitForFinalization();
-
-            if (nandStructs[0].isError() || nandStructs[1].isError()) {
+            if (NANDClose(&nandFileInfo) != NAND_RESULT_OK) {
                 sizeRead = 0;
             }
         }
 
-        heap->free(buf);
+        DVDClose(&dvdFileInfo);
+        return sizeRead >= fileSize;
     }
-
-    if (NANDClose(&nandFileInfo) != NAND_RESULT_OK) {
-        sizeRead = 0;
-    }
-
-end:
-    DVDClose(&dvdFileInfo);
-    return sizeRead >= fileSize;
-
-err:
     return false;
 }
 
@@ -383,11 +373,10 @@ BOOL dDynamicModuleControl::do_link() const {
         bool linked = dDyl::isLinked(*rel);
         if (!linked && dDyl::LinkASync(*rel) != 1) {
             result = false;
-            goto end;
+            break;
         }
         rel++;
     }
-end:
     return result;
 }
 
