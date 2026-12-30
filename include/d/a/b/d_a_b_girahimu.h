@@ -27,14 +27,17 @@ public:
     STATE_FUNC_DECLARE(dAcGirahimu_c, Death);
     STATE_FUNC_DECLARE(dAcGirahimu_c, DeathMiniGame);
 
-    virtual void vt_0x1DC() override;
+    virtual void updateCommon() override;
     virtual bool isNearHalfHealth() override;
-    virtual void vt_0x220() override;
+    virtual void changeStateNext() override;
 
     void determineNextMove();
-    void fn_227_1EA0();
-    void fn_227_3DB0();
-    void fn_227_3DF0();
+    /** COLLISION_MODE_EVADE handler */
+    void checkCollisionEvade();
+    /** Runs after the state: applies the vulnerability implied by mCollisionMode */
+    void applyCollisionModePost();
+    /** Runs before the state: dispatches to the handler for mCollisionMode */
+    void checkCollisionByMode();
 
 private:
     /* 0x220C */ bool field_0x220C;

@@ -65,7 +65,8 @@ public:
         void fn_226_24F0();
         void fn_226_2FD0();
         void fn_226_3080();
-        void fn_226_3130();
+        /** Eases mSlerpFactor toward mSlerpFactorTarget */
+        void updateSlerpFactor();
         void fn_226_3150(mMtx_c &);
 
         /* 0x004 */ mQuat_c field_0x004; // Set, never used
@@ -97,8 +98,8 @@ public:
         /* 0x048 */ u16 mNodeID_LegL;
         /* 0x04A */ u16 mNodeID_KneeR;
         /* 0x04C */ u16 mNodeID_KneeL;
-        /* 0x04E */ bool field_0x04E;
-        /* 0x04F */ bool field_0x04F;               // ??
+        /* 0x04E */ bool mbTrackSword;                    // Right arm IK follows the player's sword
+        /* 0x04F */ bool mbTrackSwordStart;               // Set on the frame sword tracking begins
         /* 0x050 */ bool field_0x050;               // ??
         /* 0x052 */ mAng field_0x052;               // unused
         /* 0x054 */ mAng mLegRotationY;             // Leg RotY
@@ -122,9 +123,9 @@ public:
 
         /* 0x086*/ u8 _0x086[0x088 - 0x086];
 
-        /* 0x088 */ bool field_0x088;
+        /* 0x088 */ bool mbLookAtTarget; // Head turns toward dAcGirahimuBase_c::mLookAtTarget
         /* 0x08C */ mVec3_c mHeadTranslation; // Head Translation
-        /* 0x098 */ f32 field_0x098;          // ??
+        /* 0x098 */ f32 mHandRTargetDistance; // Distance left between HandR and where it wants to be
 
         /* 0x09C*/ u8 _0x09C[0x0A8 - 0x09C];
 
@@ -177,7 +178,7 @@ public:
         /* 0x2A8 */ mQuat_c mHandRRotation;   // HandR Rotation
         /* 0x2B8 */ bool mbHandRTransformGet; // HandR First Retrieve
         /* 0x2BA */ mAng mHandRRotationY;     // HandR Rot Y
-        /* 0x2BC */ s16 field_0x2BC;
+        /* 0x2BC */ s16 mHandRRetargetTimer; // Frames until the hand picks a new spot to follow (health >= 100)
         /* 0x2C0 */ nw4r::g3d::WorldMtxManip *mpArmRManip;   // ArmR Manip
         /* 0x2C4 */ nw4r::g3d::WorldMtxManip *mpElbowRManip; // ElbowR Manip
         /* 0x2C8 */ dAcGirahimuBase_c *mpGhirahim;
@@ -271,6 +272,47 @@ public:
         ANMIDX_ShoulderL = 4,
     };
 
+    /**
+     * Selects which collision handler runs each frame (see checkCollisionByMode in the
+     * derived classes). States set this in initialize/execute to describe how Ghirahim
+     * should currently react to being hit.
+     */
+    enum CollisionMode_e {
+        /** No hit reactions */
+        COLLISION_MODE_NONE = 0,
+        /** Unarmed: tries to catch the player's sword with his hand (checkCollisionCatch) */
+        COLLISION_MODE_CATCH = 1,
+        /** Wielding the player's sword (checkCollisionLinkSword) */
+        COLLISION_MODE_LINK_SWORD = 2,
+        /** Charging at the player (checkCollisionRun) */
+        COLLISION_MODE_RUN = 3,
+        /** Slash at the end of the charge (checkCollisionRunAttack) */
+        COLLISION_MODE_RUN_ATTACK = 4,
+        /** Posed / swinging his own sword(s) (checkCollisionSwordAttack) */
+        COLLISION_MODE_SWORD_ATTACK = 5,
+        /** Evades sword swings, only reflected knives hurt (checkCollisionEvade) */
+        COLLISION_MODE_EVADE = 6,
+        /** Stunned and open to sword hits (checkCollisionStunned) */
+        COLLISION_MODE_STUNNED = 7,
+        /** Jumping away (checkCollisionEscape) */
+        COLLISION_MODE_ESCAPE = 8,
+        /** Ghirahim 2: guarding with both swords (checkCollisionSwordGuard) */
+        COLLISION_MODE_SWORD_GUARD = 9,
+        COLLISION_MODE_UNUSED_10 = 10,
+        /** Ghirahim 2: lunging two sword attack (checkCollisionTwoSwordAttack) */
+        COLLISION_MODE_TWO_SWORD_ATTACK = 11,
+    };
+
+    /** Values for mCurrentAttack. Remembers the last move picked so it is not repeated. */
+    enum Move_e {
+        MOVE_WARP = 0,
+        MOVE_RUN = 1,
+        MOVE_COME_ON = 2,
+        MOVE_KNIFE = 3,
+        MOVE_WALK = 4,
+        MOVE_TWO_SWORD_ATTACK = 5,
+    };
+
     virtual int doDelete() override;
     virtual int preExecute() override;
     virtual int draw() override;
@@ -311,20 +353,26 @@ public:
     STATE_MGR_DEFINE_UTIL_EXECUTESTATE(dAcGirahimuBase_c);
     STATE_MGR_DEFINE_UTIL_GETSTATEID(dAcGirahimuBase_c);
 
-    /* vt 0x1DC */ virtual void vt_0x1DC();
-    /* vt 0x1E0 */ virtual bool vt_0x1E0();
-    /* vt 0x1E4 */ virtual void vt_0x1E4();
-    /* vt 0x1E8 */ virtual void vt_0x1E8();
-    /* vt 0x1EC */ virtual void vt_0x1EC();
-    /* vt 0x1F0 */ virtual void vt_0x1F0();
-    /* vt 0x1F4 */ virtual void vt_0x1F4();
-    /* vt 0x1F8 */ virtual void vt_0x1F8();
-    /* vt 0x1FC */ virtual void vt_0x1FC() {}
+    // Per-frame timers, player tracking and collider defaults. Runs before the state
+    /* vt 0x1DC */ virtual void updateCommon();
+    // Evade/item reactions shared by every collision mode. Returns true if the state changed
+    /* vt 0x1E0 */ virtual bool checkCollisionCommon();
+    /* vt 0x1E4 */ virtual void checkCollisionCatch();
+    /* vt 0x1E8 */ virtual void checkCollisionLinkSword();
+    /* vt 0x1EC */ virtual void checkCollisionStunned();
+    /* vt 0x1F0 */ virtual void checkCollisionEscape();
+    // Lets the sword collider(s) block according to the current pose
+    /* vt 0x1F4 */ virtual void configurePoseShield();
+    // Picks a sword pose based on where the player holds their sword
+    /* vt 0x1F8 */ virtual void setSwordPoseAnm();
+    // Makes all summoned knives shrink away
+    /* vt 0x1FC */ virtual void vanishKnives() {}
     /* vt 0x200 */ virtual void loadMainResFile();
     /* vt 0x204 */ virtual void setStateIdleAttack();
     /* vt 0x208 */ virtual bool updateSwordGrabAnim();
-    /* vt 0x20C */ virtual void vt_0x20C();
-    /* vt 0x210 */ virtual bool vt_0x210() {
+    /* vt 0x20C */ virtual void changeStateAfterFrontWarp();
+    // Called from Wait. Returns true if the state changed to summon knives
+    /* vt 0x210 */ virtual bool checkCreateKnife() {
         return false;
     }
     /* vt 0x214 */ virtual void changeStateEscape();
@@ -332,13 +380,14 @@ public:
         return false;
     }
     /* vt 0x21C */ virtual bool reactToItemHit(bool);
-    /* vt 0x220 */ virtual void vt_0x220();
+    // Called when a state finishes to pick the follow-up state
+    /* vt 0x220 */ virtual void changeStateNext();
     /* vt 0x224 */ virtual void setBackAttackPose() {
         setAnm("PoseC", ANM_PoseC2, nullptr, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     }
     /* vt 0x228 */ virtual void correctPoseHip();
     /* vt 0x22C */ virtual void changeStateGetPlayerSword();
-    /* vt 0x230 */ virtual void vt_0x230() {
+    /* vt 0x230 */ virtual void setWalkAnm() {
         setAnmHip("WalkBt", ANM_Walk, m3d::PLAY_MODE_4, 5.0f, 1.0f);
     }
 
@@ -398,15 +447,16 @@ public:
     void updateConsecutiveHits(cCcD_Obj *pObj);
     void setSwordLinkTransform();
     void setSwordLinkTransformPlayer();
-    void fn_226_B960(f32);
-    void fn_226_BC00();
+    void walkTowardPlayer(f32 speed);
+    /** Decides whether the right hand should follow the player's sword and how eagerly */
+    void updateSwordTracking();
     void setFrame(f32);
 
     bool setSound(const char *soundName);
-    void fn_226_C060();
-    void fn_226_C1C0();
-    void fn_226_C320();
-    void fn_226_C560();
+    void checkCollisionRun();
+    void checkCollisionRunAttack();
+    void checkCollisionSwordAttack();
+    void configureRunShield();
     void configureBodyShield();
     void configureSwordShield(cCcD_Obj &cc, s16 anm);
     void setTgVulnerable();
@@ -439,7 +489,7 @@ protected:
     /* 0x0594 */ callback_c mCallback;
     /* 0x088C */ mVec3_c mLookAtTarget;
     /* 0x0898 */ mVec3_c mRelativeHandCatch;
-    /* 0x08A4 */ mVec3_c field_0x8A4;
+    /* 0x08A4 */ mVec3_c mPrevWarpScale; // mWarpScale at the start of the frame
     /* 0x08B0 */ mVec3_c mWarpScale;
     /* 0x08BC */ mVec3_c mWarpScaleSnapshot;
     /* 0x08C8 */ s16 mAnmIDBody;
@@ -448,7 +498,7 @@ protected:
     /* 0x08CE */ s16 mAnmIDShoulderL;
     /* 0x08D0 */ s16 mAnmIDHead;
     /* 0x08D4 */ dShadowCircle_c mShadow;
-    /* 0x08DC */ s32 mCurrentAttack;   // Currently not sure how to describe values
+    /* 0x08DC */ s32 mCurrentAttack;   // Move_e, last move picked
     /* 0x08E0 */ m3d::smdl_c mMdlPias; // Earring
     /* 0x08FC */ mMtx_c mEarringTransform;
     /* 0x092C */ mVec3_c mEarringTranslation;
@@ -460,21 +510,21 @@ protected:
     /* 0x0D4A */ s16 mIdleAttackTimer;
     /* 0x0D4C */ s16 mHoldPlayerSwordTimer;
     /* 0x0D4E */ s16 mConsecutiveCatchDamageCount;
-    /* 0x0D50 */ s16 field_0xD50;
+    /* 0x0D50 */ s16 mTrackSnapTimer; // While running the hand snaps to the player's sword and blocks everything
     /* 0x0D52 */ s16 mCreateKnifeTimer;
     /* 0x0D54 */ s16 mShieldTimer;
     /* 0x0D56 */ s16 field_0xD56; // Set, Never used
-    /* 0x0D58 */ s16 field_0xD58;
-    /* 0x0D5A */ s16 field_0xD5A;
-    /* 0x0D5C */ s16 field_0xD5C;
-    /* 0x0D5E */ s16 field_0xD5E;
-    /* 0x0D60 */ s16 field_0xD60;         // Slight delay in re-enabling some colliders?
+    /* 0x0D58 */ s16 mForceGuardTimer; // While running the hand/body always block sword hits
+    /* 0x0D5A */ s16 mHandEffectTimer; // Keeps the glow on the right hand alive
+    /* 0x0D5C */ s16 mLookAtOverrideTimer; // While running mLookAtTarget is not reset to the player
+    /* 0x0D5E */ s16 mCatchTimer; // Counts down while holding the player's sword in Catch
+    /* 0x0D60 */ s16 mTgDisableTimer;         // Slight delay in re-enabling some colliders?
     /* 0x0D62 */ s16 mRecoverDamageTimer; // When timer hits zero, Ghiramim will recover even if you did not hit him
     /* 0x0D64 */ s16 mBlinkTimer;
-    /* 0x0D66 */ s16 field_0xD66;
+    /* 0x0D66 */ s16 mHandHoldTimer; // While running the tracking hand stays where it is
     /* 0x0D68 */ s16 mCatchBlockTimer;
     /* 0x0D6A */ s16 mBossCaptionTimer;
-    /* 0x0D6C */ s32 field_0xD6C; // See Notes at bottom
+    /* 0x0D6C */ s32 mCollisionMode; // CollisionMode_e, See Notes at bottom
     /* 0x0D70 */ bool mbSpawnedSwords;
     /* 0x0D71 */ bool mbCatchingPlayerSword;
     /* 0x0D72 */ bool mbUsingPlayerSword;
@@ -483,9 +533,9 @@ protected:
     /* 0x0D79 */ bool mbLinkSwordWaitFirstComplete;
     /* 0x0D7A */ bool mbPlayerAttackUpdated;
     /* 0x0D7B */ bool mbHoldingSwordA;
-    /* 0x0D7C */ bool field_0xD7C;
+    /* 0x0D7C */ bool mbAngleFollowsRotation; // Movement direction (mAngle.y) is kept equal to mRotation.y
     /* 0x0D7D */ bool mbOnGround;
-    /* 0x0D7E */ bool field_0xD7E; // Tongue related
+    /* 0x0D7E */ bool mbSubstateFlag; // General purpose, meaning depends on the state (e.g. tongue anim in Catch)
 
     /* 0x0D7F */ u8 _0xD7F;
 
@@ -545,8 +595,8 @@ protected:
 };
 
 // NOTES:
-// field_0xD6C
-//          case 0:
+// mCollisionMode
+// COLLISION_MODE_NONE:
 //                  initializeState_HomeWarp;       // Base
 //                  initializeState_BackWarp        // Base
 //                  initializeState_FrontWarp;      // Base
@@ -561,7 +611,7 @@ protected:
 //                  initializeState_UpWarp;         // G2
 //                  initializeState_WaitKnifeAttack;// G2
 
-// case 1: vt_0x1E4(); // Hit by Sword? -> Try changing to Catch. Knife? -> Catch Damage
+// COLLISION_MODE_CATCH: checkCollisionCatch(); // Hit by Sword? -> Try changing to Catch. Knife? -> Catch Damage
 //         initializeState_Wait;                   // Base
 //         initializeState_Walk;                   // Base, G1
 //         initializeState_ReleaseSword;           // Base
@@ -572,25 +622,25 @@ protected:
 //         initializeState_CreateSpinKnife;        // G2
 //         executeState_WaitKnifeAttack;           // G2
 
-// case 2: vt_0x1E8()
+// COLLISION_MODE_LINK_SWORD: checkCollisionLinkSword()
 //         initializeState_GetSword;               // Base
 //         initializeState_Link_SwordWait;         // Base
 //         initializeState_Link_SwordWalk;         // Base
 
-// case 3: fn_226_C060()
+// COLLISION_MODE_RUN: checkCollisionRun()
 //         initializeState_Run; // Base
 
-// case 4: fn_226_C1C0()
+// COLLISION_MODE_RUN_ATTACK: checkCollisionRunAttack()
 //         initializeState_RunAttack; // Base
 
-// case 5: fn_226_C320() / vt_0x234()
+// COLLISION_MODE_SWORD_ATTACK: checkCollisionSwordAttack() / checkCollisionDualSwordAttack()
 //         executeState_FrontAttack; // Base
 //         executeState_BackAttack; // Base
 //         initializeState_Counter; // Base
 //         executeState_Counter; // Base, G2
 //         executeState_UpAttack; // G2
 
-// case 6: fn_227_1EA0() / fn_228_4C20()
+// COLLISION_MODE_EVADE: checkCollisionEvade()
 //         executeState_Counter; // Base, G2
 //         initializeState_BackWalk; // Base
 //         initializeState_G_SwordWait; // G1, G2
@@ -605,24 +655,24 @@ protected:
 //         initializeState_GuardJustCounter; // G2
 //         executeState_TwoSwordAttack; // G2
 
-// case 7: vt_0x1EC()
+// COLLISION_MODE_STUNNED: checkCollisionStunned()
 //         initializeState_G_SwordDamage; // G1, G2
 //         initializeState_G_SwordPiyori; // G1, G2
 
-// case 8: vt_0x1F0()
+// COLLISION_MODE_ESCAPE: checkCollisionEscape()
 //         initializeState_KnifeDamage; // Base
 //         initializeState_Escape; // Base
 //         executeState_RunAttack; // Base
 
-// case 9: fn_228_5400()
+// COLLISION_MODE_SWORD_GUARD: checkCollisionSwordGuard()
 //         initializeState_HitAction; // G2
 //         initializeState_ComeOn; // G2
 //         initializeState_ComeOnGuard; // G2
 
-// case 10:
+// COLLISION_MODE_UNUSED_10:
 //         // None
 
-// case 11: fn_228_4A30()
+// COLLISION_MODE_TWO_SWORD_ATTACK: checkCollisionTwoSwordAttack()
 //         initializeState_TwoSwordAttack; // G2
 
 #endif
