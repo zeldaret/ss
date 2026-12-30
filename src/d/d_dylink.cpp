@@ -4,22 +4,34 @@
 #include "common.h"
 #include "m/m_dvd.h"
 #include "m/m_heap.h"
+#include "s/s_Print.h"
 #include "string.h"
 
 #include "rvl/DVD.h"  // IWYU pragma: export
 #include "rvl/NAND.h" // IWYU pragma: export
 
-struct RelNamePtr {
+namespace dDyl {
+
+// from NSMBW
+struct DynamicName_t {
     u16 relId;
     const char *name;
 };
 
-extern const RelNamePtr DYNAMIC_NAME_TABLE[];
+} // namespace dDyl
 
-static const RelNamePtr *pDynamicNameTable;
+// from NSMBW
+extern const dDyl::DynamicName_t DynamicNameTable[];
+
+static const dDyl::DynamicName_t *pDynamicNameTable;
 static int nDynamicNameTable;
 
-DynamicModuleControl g_DMC("d_profile", nullptr);
+// from NSMBW
+DynamicModuleControl s_ProfileDMC("d_profile", nullptr);
+
+namespace DynamicModuleCallback {
+void *InitCallback(void *arg);
+}
 
 namespace dDyl {
 
@@ -42,7 +54,8 @@ NandChunkStatus status_1 = Success;
 NandChunkStatus status_2 = Success;
 char relsDir[] = "/rels";
 
-int initDylinkHeap(int maxRelId, const RelNamePtr *dynNameTable, int dynNameTableNum, EGG::Heap *parentHeap) {
+// from NSMBW
+int cCc_Init(int maxRelId, const DynamicName_t *dynNameTable, int dynNameTableNum, EGG::Heap *parentHeap) {
     cCc_frmHeap = mHeap::createFrmHeap(
         maxRelId * 0x10 + dynNameTableNum * 0x48, parentHeap, "ダイナミックリンク制御用ヒープ(dDyl::cCc_frmHeap)", 0x20,
         mHeap::OPT_NONE
@@ -58,7 +71,7 @@ int initDylinkHeap(int maxRelId, const RelNamePtr *dynNameTable, int dynNameTabl
     nDynamicNameTable = dynNameTableNum;
 
     for (int i = 0; i < nDynamicNameTable; i++) {
-        const RelNamePtr *rel = &pDynamicNameTable[i];
+        const DynamicName_t *rel = &pDynamicNameTable[i];
         if (rel->name != nullptr) {
             for (int j = 0; j < nDMC; j++) {
                 DynamicModuleControl **dmc = &pDMC[j];
@@ -92,6 +105,7 @@ BOOL Unlink(u16 relId) {
     return false;
 }
 
+// from NSMBW
 int LinkASync(u16 relId) {
     if (!Initialized) {
         return 0;
@@ -109,18 +123,31 @@ int LinkASync(u16 relId) {
     }
 }
 
-// TODO prevent moves
+struct UnkNandQueue {
+    UnkNandQueue() {
+        OSInitThreadQueue(&queue);
+    }
+    ~UnkNandQueue() {}
+
+    void sleep() {
+        OSSleepThread(&queue);
+    }
+
+    void wakeup() {
+        OSWakeupThread(&queue);
+    }
+
+    /* 0x00 */ OSThreadQueue queue;
+};
+
 struct UnkNandStruct {
-    /* 0x00 */ NandChunkStatus status;
-    /* 0x04 */ OSThreadQueue queue;
+    /* 0x00 */ volatile NandChunkStatus status; // set by the callbacks
+    /* 0x04 */ UnkNandQueue queue;
     /* 0x0C */ DVDFileInfo dvdFileInfo;
     /* 0x48 */ NANDFileInfo *nandFileInfo;
     /* 0x4C */ NANDCommandBlock nandBlock;
 
-    UnkNandStruct() {
-        status = status_2;
-        OSInitThreadQueue(&queue);
-        nandFileInfo = nullptr;
+    UnkNandStruct() : status(status_2), nandFileInfo(nullptr) {
         updateStatus(status_1);
         nandFileInfo = nullptr;
         dvdFileInfo.block.userData = this;
@@ -135,20 +162,20 @@ struct UnkNandStruct {
         if (!isFinalized()) {
             BOOL enabled = OSDisableInterrupts();
             while (!isFinalized()) {
-                OSSleepThread(&queue);
+                queue.sleep();
             }
             OSRestoreInterrupts(enabled);
         }
     }
 
-    bool isFinalized() {
-        return (status & FinalizedMask) != 0;
+    BOOL isFinalized() {
+        return status & FinalizedMask;
     }
 
     void updateStatus(NandChunkStatus newStatus) {
         if (status != newStatus) {
             status = newStatus;
-            OSWakeupThread(&queue);
+            queue.wakeup();
         }
     }
 
@@ -157,8 +184,8 @@ struct UnkNandStruct {
         nandFileInfo = fInfo;
     }
 
-    bool isError() {
-        return (status & Error) != 0;
+    BOOL isError() {
+        return status & Error;
     }
 };
 
@@ -193,92 +220,67 @@ bool startDvdRead(UnkNandStruct *s, void *dst, s32 size, s32 offset) {
     return dvdResult;
 }
 
-extern "C" void fn_802DEFE0(const char *fmt, ...);
+static const int BUFFER_SIZE = 0x80000;
 
-extern "C" bool fn_80053240(char *relPath, char *tmpRelPath, EGG::Heap *heap) {
+bool copyRelFromDvdToNand(char *relPath, char *tmpRelPath, EGG::Heap *heap) {
     DVDFileInfo dvdFileInfo;
     NANDFileInfo nandFileInfo;
 
     s32 entryNum = DVDConvertPathToEntrynum(relPath);
-    if (entryNum < 0 || !DVDFastOpen(entryNum, &dvdFileInfo)) {
-        goto err;
-    }
+    if (entryNum >= 0 && DVDFastOpen(entryNum, &dvdFileInfo)) {
+        u32 sizeRead = 0;
+        u32 fileSize = ROUND_UP(dvdFileInfo.size, 0x20);
+        NANDResult deleteResult = NANDDelete(tmpRelPath);
+        if ((deleteResult == NAND_RESULT_OK || deleteResult == NAND_RESULT_NOEXISTS) &&
+            NANDCreate(tmpRelPath, NAND_PERM_RUSR | NAND_PERM_WUSR, 0) == NAND_RESULT_OK &&
+            NANDOpen(tmpRelPath, &nandFileInfo, 2) == NAND_RESULT_OK) {
+            sLib::printf("BufferSize %u KB\n", BUFFER_SIZE / 0x400);
 
-    u32 sizeRead = 0;
-    u32 fileSize = ROUND_UP(dvdFileInfo.size, 0x20);
-    NANDResult deleteResult = NANDDelete(tmpRelPath);
-    if (deleteResult != NAND_RESULT_OK && deleteResult != NAND_RESULT_NOEXISTS) {
-        goto end;
-    }
+            void *buf = heap->alloc(BUFFER_SIZE, 0x20);
+            if (buf != nullptr) {
+                {
+                    int chunkSize = BUFFER_SIZE;
+                    chunkSize /= 2;
+                    UnkNandStruct nandStructs[2];
 
-    if (NANDCreate(tmpRelPath, NAND_PERM_RUSR | NAND_PERM_WUSR, 0) != NAND_RESULT_OK ||
-        NANDOpen(tmpRelPath, &nandFileInfo, 2) != NAND_RESULT_OK) {
-        goto end;
-    }
+                    nandStructs[0].open(entryNum, &nandFileInfo);
+                    nandStructs[1].open(entryNum, &nandFileInfo);
 
-    fn_802DEFE0("BufferSize %u KB\n", 0x200);
+                    // dispatch multiple requests to load parts of the profile REL in parallel
+                    int whichThread = 0;
+                    for (; sizeRead < fileSize; sizeRead += chunkSize) {
+                        if (chunkSize > fileSize - sizeRead) {
+                            chunkSize = fileSize - sizeRead;
+                        }
+                        if (!startDvdRead(
+                                &nandStructs[whichThread], ((u8 *)buf) + whichThread * BUFFER_SIZE / 2, chunkSize,
+                                /* offset */ sizeRead
+                            )) {
+                            break;
+                        }
 
-    void *buf = heap->alloc(0x80000, 0x20);
-    if (buf != nullptr) {
-        // Weird part start (everything above this is regshuffles)
+                        whichThread ^= 1;
+                    }
 
-        // TODO the initialization of this value is a bit
-        // weird because it essentially computes the signed
-        // division 0x80000 / 2
-        //   (which adds +1 to the dividend if the result is negative to
-        //   ensure rounding to 0 behavior)
-        // and the optimizer fails to constant propagate these through
-        // to realize that 0x80000 is actually always positive
-        int totalBufSize = 0x80000;
-        int chunkSize = 0x80000 / 2;
+                    nandStructs[0].waitForFinalization();
+                    nandStructs[1].waitForFinalization();
 
-        // TODO this initalization happens slightly differently
-        UnkNandStruct nandStructs[2];
+                    if (nandStructs[0].isError() || nandStructs[1].isError()) {
+                        sizeRead = 0;
+                    }
+                }
 
-        // Weird part end (most below this is regshuffles)
-
-        nandStructs[0].open(entryNum, &nandFileInfo);
-        nandStructs[1].open(entryNum, &nandFileInfo);
-
-        // dispatch multiple requests to load parts of the profile REL in parallel
-        int whichThread = 0;
-        for (; sizeRead < fileSize; sizeRead += chunkSize) {
-            if (chunkSize > fileSize - sizeRead) {
-                chunkSize = fileSize - sizeRead;
-            }
-            // NB the whichThread * totalBufSize / 2 match relies on whichThread * totalBufSize being able to overflow
-            if (!startDvdRead(
-                    &nandStructs[whichThread], ((u8 *)buf) + whichThread * totalBufSize / 2, chunkSize,
-                    /* offset */ sizeRead
-                )) {
-                break;
+                heap->free(buf);
             }
 
-            whichThread ^= 1;
+            if (NANDClose(&nandFileInfo) != NAND_RESULT_OK) {
+                sizeRead = 0;
+            }
         }
 
-        nandStructs[0].waitForFinalization();
-        nandStructs[1].waitForFinalization();
-
-        if (nandStructs[0].isError() || nandStructs[1].isError()) {
-            sizeRead = 0;
-        }
-
-        // TODO here are the inline dtors that mostly match, but their addressing is weird
-        // and there's a check that &nandStructs[1] != nullptr before destructing it,
-        // which is a bit weird for an inline dtor for a stack local
+        DVDClose(&dvdFileInfo);
+        return sizeRead >= fileSize;
     }
-
-    heap->free(buf);
-    if (NANDClose(&nandFileInfo) != NAND_RESULT_OK) {
-        sizeRead = 0;
-    }
-
-end:
-    DVDClose(&dvdFileInfo);
-    return sizeRead >= fileSize;
-
-err:
     return false;
 }
 
@@ -289,7 +291,7 @@ void *loadRelsArcCallback(void *arg) {
     char rels[] = "/rels.arc";
     char tmpRels[] = "/tmp/rels.arc";
 
-    if (fn_80053240(rels, tmpRels, heap)) {
+    if (copyRelFromDvdToNand(rels, tmpRels, heap)) {
         arc = EGG::Archive::loadFST(tmpRels, heap, 0x20);
     }
     if (arc != nullptr) {
@@ -298,9 +300,12 @@ void *loadRelsArcCallback(void *arg) {
     return reinterpret_cast<void *>(arc);
 }
 
-void *dvdCallback(void *arg) {
+} // namespace dDyl
+
+// from NSMBW
+void *DynamicModuleCallback::InitCallback(void *arg) {
     DynamicModuleControl::initialize(mHeap::g_dylinkHeap);
-    DynamicModuleControl::sRelsDir = relsDir;
+    DynamicModuleControl::sRelsDir = dDyl::relsDir;
     DVDFileInfo info;
 
     if (DVDOpen("/RVZELDANP.str", &info)) {
@@ -313,20 +318,18 @@ void *dvdCallback(void *arg) {
         DVDClose(&info);
     }
 
-    BOOL result = g_DMC.link();
+    BOOL result = s_ProfileDMC.link();
     do {
     } while (!result);
-    Initialized = 1;
+    dDyl::Initialized = 1;
     return reinterpret_cast<void *>(true);
 }
 
-void InitAsync() {
-    initDylinkHeap(0x2bf, DYNAMIC_NAME_TABLE, 0x27c, mHeap::g_dylinkHeap);
-    DVD = mDvd_callback_c::createOrDie(dvdCallback, mHeap::g_dylinkHeap);
-}
+namespace dDyl {
 
-void initRelsArc() {
-    DVD = mDvd_callback_c::createOrDie(loadRelsArcCallback, nullptr);
+void InitAsync() {
+    cCc_Init(0x2bf, DynamicNameTable, 0x27c, mHeap::g_dylinkHeap);
+    DVD = mDvd_callback_c::createOrDie(DynamicModuleCallback::InitCallback, mHeap::g_dylinkHeap);
 }
 
 bool InitAsyncIsDone() {
@@ -335,12 +338,16 @@ bool InitAsyncIsDone() {
     }
 
     if (DVD->isDone()) {
-        DVD->do_delete();
+        DVD->destroy();
         DVD = nullptr;
         return true;
     }
 
     return false;
+}
+
+void initRelsArc() {
+    DVD = mDvd_callback_c::createOrDie(loadRelsArcCallback, nullptr);
 }
 
 } // namespace dDyl
@@ -366,11 +373,10 @@ BOOL dDynamicModuleControl::do_link() const {
         bool linked = dDyl::isLinked(*rel);
         if (!linked && dDyl::LinkASync(*rel) != 1) {
             result = false;
-            goto end;
+            break;
         }
         rel++;
     }
-end:
     return result;
 }
 

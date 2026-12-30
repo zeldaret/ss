@@ -148,7 +148,7 @@ s32 dThpPlayer_c::destroy() {
             dHeap::work2Heap.heap->free(mBuffer);
             mBuffer = nullptr;
         }
-        mDvdCallback->do_delete();
+        mDvdCallback->destroy();
         mDvdCallback = nullptr;
         mFilenameSet = 0;
         mSetupDone = 0;

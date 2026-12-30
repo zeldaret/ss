@@ -107,14 +107,14 @@ bool DynamicModuleControlBase::do_unlink() {
 }
 
 u32 DynamicModuleControl::sAllocBytes;
-mDvd_toMainRam_base_c *DynamicModuleControl::sDvdFile;
+mDvd_toMainRam_base_c *sDvdCommand; // from NSMBW
 EGG::ExpHeap *DynamicModuleControl::sDylinkHeap;
-u32 DynamicModuleControl::sCurrentAllocatableSize;
-u32 DynamicModuleControl::sTotalFreeSize;
+u32 DynamicModuleControl::sHeapMinAllocatableSize;
+u32 DynamicModuleControl::sHeapMinTotalFreeSize;
 EGG::Archive *DynamicModuleControl::sArchive;
 
 DynamicModuleControl::DynamicModuleControl(const char *name, EGG::ExpHeap *heap)
-    : mModule(nullptr), mBss(nullptr), unk_24(0), mName(name), mResourceType(0), unk_33(0), unk_40(0),
+    : mModule(nullptr), mBss(nullptr), mPrologReturn(0), mName(name), mResourceType(0), mLoadCount(0), mModuleSize(0),
       mDvdCallbackRequest(0), mHeap(heap), mpRelMapFile() {}
 
 DynamicModuleControl::~DynamicModuleControl() {}
@@ -125,8 +125,8 @@ const char *DynamicModuleControl::getModuleName() const {
 
 void DynamicModuleControl::initialize(EGG::ExpHeap *heap) {
     sDylinkHeap = heap;
-    sCurrentAllocatableSize = heap->getAllocatableSize(4);
-    sTotalFreeSize = heap->getTotalFreeSize();
+    sHeapMinAllocatableSize = heap->getAllocatableSize(4);
+    sHeapMinTotalFreeSize = heap->getTotalFreeSize();
 }
 
 void *DynamicModuleControl::callback(void *arg) {
@@ -136,12 +136,12 @@ void *DynamicModuleControl::callback(void *arg) {
 void DynamicModuleControl::checkHeapStatus() {
     if (mHeap == sDylinkHeap) {
         int size = mHeap->getAllocatableSize(4);
-        if (sCurrentAllocatableSize > size) {
-            sCurrentAllocatableSize = size;
+        if (sHeapMinAllocatableSize > size) {
+            sHeapMinAllocatableSize = size;
         }
         size = mHeap->getTotalFreeSize();
-        if (sTotalFreeSize > size) {
-            sTotalFreeSize = size;
+        if (sHeapMinTotalFreeSize > size) {
+            sHeapMinTotalFreeSize = size;
         }
     }
 }
@@ -159,21 +159,21 @@ bool DynamicModuleControl::do_load() {
     snprintf(buf, sizeof(buf), "%s/%sNP.rel", sRelsDir, mName);
     if (mModule == nullptr) {
         if (sArchive != nullptr) {
-            sDvdFile = mDvd_toMainRam_arc_c::createOrDie(sArchive, buf, 1, mHeap);
+            sDvdCommand = mDvd_toMainRam_arc_c::createOrDie(sArchive, buf, 1, mHeap);
         } else {
-            sDvdFile = mDvd_toMainRam_normal_c::createOrDie(buf, 1, mHeap);
+            sDvdCommand = mDvd_toMainRam_normal_c::createOrDie(buf, 1, mHeap);
         }
 
-        if (sDvdFile != nullptr) {
-            sDvdFile->waitUntilDone();
+        if (sDvdCommand != nullptr) {
+            sDvdCommand->waitDone();
             checkHeapStatus();
-            void *ptr = sDvdFile->mDataPtr;
-            sDvdFile->mDataPtr = nullptr;
+            void *ptr = sDvdCommand->mDataPtr;
+            sDvdCommand->mDataPtr = nullptr;
             mModule = static_cast<OSModuleHeader *>(ptr);
-            sDvdFile->do_delete();
-            sDvdFile = nullptr;
+            sDvdCommand->destroy();
+            sDvdCommand = nullptr;
             if (mModule != nullptr) {
-                unk_40 = 0;
+                mModuleSize = 0;
                 mResourceType = 3;
             }
         }
@@ -182,8 +182,8 @@ bool DynamicModuleControl::do_load() {
     if (mModule == nullptr) {
         return false;
     }
-    if (unk_33 < 0xFF) {
-        unk_33++;
+    if (mLoadCount < 0xFF) {
+        mLoadCount++;
     }
     checkHeapStatus();
     return true;
@@ -198,7 +198,7 @@ BOOL DynamicModuleControl::do_load_async() {
     }
 
     if (mDvdCallbackRequest != nullptr && mDvdCallbackRequest->isDone()) {
-        mDvdCallbackRequest->do_delete();
+        mDvdCallbackRequest->destroy();
         mDvdCallbackRequest = nullptr;
         return true;
     } else {
@@ -265,13 +265,13 @@ BOOL DynamicModuleControl::do_link() {
         sAllocBytes = sAllocBytes + getModuleSize();
         snprintf(mapPath, sizeof(mapPath), "%s/%sNP.map", "/maps", mName);
         mpRelMapFile.RegisterOnDvd(mapPath, &mModule->info);
-        unk_24 = ((UNKWORD(*)())mModule->prolog)();
+        mPrologReturn = ((UNKWORD(*)())mModule->prolog)();
         checkHeapStatus();
         return true;
     }
 
 error:
-    unk_33 = 0;
+    mLoadCount = 0;
     if (mBss != nullptr) {
         mHeap->free(mBss);
         mBss = nullptr;
@@ -310,13 +310,13 @@ int DynamicModuleControl::getModuleSize() const {
 }
 
 const char *DynamicModuleControl::getModuleTypeString() const {
-    static const char *REL_LOAD_TYPES[4] = {
+    static const char *c_ModuleTypeStrings[4] = {
         "????",
         "MEM",
         "ARAM",
         "DVD",
     };
-    return REL_LOAD_TYPES[mResourceType & 3];
+    return c_ModuleTypeStrings[mResourceType & 3];
 }
 
 DbMapFile::~DbMapFile() {

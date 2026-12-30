@@ -449,7 +449,7 @@ config.libs = [
             Object(Matching, "d/d_dvd.cpp"),
             Object(Matching, "d/d_dvd_drive_error.cpp"),
             Object(Matching, "d/d_dvd_unk.cpp"),
-            Object(NonMatching, "d/d_dylink.cpp"),
+            Object(Matching, "d/d_dylink.cpp"),
             Object(Matching, "d/d_fader.cpp"),
             Object(Matching, "d/d_font_manager.cpp"),
             Object(Matching, "d/d_gfx.cpp"),

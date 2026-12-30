@@ -56,11 +56,11 @@ public:
     virtual u32 execute() = 0;
     virtual void doClear();
 
+    void clear();
     void done();
-    void waitDone();
-    void waitUntilDone();
+    void waitDone() const;
     static void destroy(mDvd_command_c **cmd);
-    void do_delete();
+    void destroy();
 
     bool isDone() const {
         return mStatus != 0;
@@ -187,8 +187,6 @@ public:
     void setThreadHeap(EGG::Heap *heap) {
         setThreadCurrentHeap(heap);
     }
-
-    static void *run(mDvd_param_c *dvd);
 };
 } // namespace mDvd
 
