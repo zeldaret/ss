@@ -73,7 +73,7 @@ static void *getEventDFile() {
     return OarcManager::GetInstance()->getZevFromArc("EventD");
 }
 
-static void *getCurrentStateZevDat() {
+static void *getCurrentStageZevDat() {
     return CurrentStageArcManager::GetInstance()->getFileFromCurrentLay0Arc("dat/zev.dat");
 }
 
@@ -998,10 +998,9 @@ dAcBase_c *dZevEvent_c::findActorBySpecialName(const char *name) {
 
     if (name[0] == '@') {
         FourCCHelper cc(name);
-        // comments are best guess
         switch (cc.value()) {
             case '@sta':
-                /* @starter, @star? */
+                /* @starter */
                 ret = mEventStarter.get();
                 break;
             case '@pla':
@@ -1673,7 +1672,7 @@ void EventManager::startEventManager() {
 
     dZevEvent_c::GetInstance()->init();
     dZevEvent_c::GetInstance()->loadFile(0, getEventDFile());
-    dZevEvent_c::GetInstance()->loadFile(2, getCurrentStateZevDat());
+    dZevEvent_c::GetInstance()->loadFile(2, getCurrentStageZevDat());
     dZevEvent_c::GetInstance()->loadFile(3, getCommonZevDat());
     dZevEvent_c::GetInstance()->loadFile(4, dZevFile_c::getDefaultZevDat());
     sInstance->mFlags |= FLAGS_0x10000;
@@ -1708,14 +1707,14 @@ void EventManager::killEventManager() {
     EventManager::sInstance = nullptr;
 }
 
-dAcBase_c *registerInEvent(dAcBase_c *ac) {
+dAcBase_c *registerInEvent(dAcBase_c *ac, void *cbArg) {
     if (!ac->mDeleteRequest && !ac->checkProcControl(fBase_c::DISABLE_EXECUTE)) {
         ac->registerInEvent();
     }
     return ac;
 }
 
-dAcBase_c *draw(dAcBase_c *ac, void *cbArg) {
+dAcBase_c *unregisterInEvent(dAcBase_c *ac, void *cbArg) {
     if (!ac->mDeleteRequest && !ac->checkProcControl(fBase_c::DISABLE_EXECUTE)) {
         ac->unkVirtFunc_0x6C();
     }
@@ -1764,7 +1763,7 @@ void EventManager::execute() {
         dZevEvent_c::GetInstance()->stopScene(getCurrentEvent()->mEvent.mEventName);
         fn_8009EEA0();
         if (!checkFlag(FLAGS_0x4)) {
-            dAcBase_c::forEveryActor(draw, nullptr);
+            dAcBase_c::forEveryActor(unregisterInEvent, nullptr);
             sInstance->mState = STATE_0;
             dLytAreaCaption_c::check();
             dLytMsgWindow_c::getInstance()->fn_80117380();
@@ -1955,7 +1954,7 @@ void EventManager::execute() {
                 sFlow.start();
                 sEmitter.start();
                 if (dZevEvent_c::GetInstance()->calc()) {
-                    dAcBase_c::forEveryActor(draw, nullptr);
+                    dAcBase_c::forEveryActor(registerInEvent, nullptr);
                     const EVNT *ev = getCurrentExecutedEVNT();
                     if (ev != nullptr && ev->field_0x0A == 1) {
                         setFlag(FLAGS_0x1);
@@ -1987,15 +1986,15 @@ void EventManager::execute() {
             sSound.executeInEvent();
             sFlow.executeInEvent();
             sEmitter.executeInEvent();
-            unsetFlag(0x4000 | 0x2000 | 0x1000 | 0x800 | 0x400 | 0x200 | 0x100);
+            unsetFlag(FLAGS_0x4000 | FLAGS_0x2000 | FLAGS_0x1000 | FLAGS_0x800 | FLAGS_0x400 | FLAGS_0x200 | FLAGS_0x100);
         }
     } else {
         sInstance->field_0x192 = 0;
         sInstance->field_0x194 = 0;
         sInstance->field_0x190 = 0;
         unsetFlag(
-            0x20000 | 0x8000 | 0x4000 | 0x2000 | 0x1000 | 0x800 | 0x400 | 0x200 | 0x100 | 0x80 | 0x40 | 0x20 | 0x10 |
-            0x8 | 0x4 | 0x2
+            FLAGS_0x20000 | FLAGS_0x8000 | FLAGS_0x4000 | FLAGS_0x2000 | FLAGS_0x1000 | FLAGS_0x800 | FLAGS_0x400 | FLAGS_0x200 | FLAGS_0x100 | FLAGS_0x80 | FLAGS_0x40 | FLAGS_0x20 | FLAGS_0x10 |
+            FLAGS_0x8 | FLAGS_0x4 | FLAGS_0x2
         );
         sInstance->field_0x18E = -1;
         sInstance->field_0x18C = -1;

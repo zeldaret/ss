@@ -518,11 +518,11 @@ private:
     }
 
     enum Flag_e {
-        FLAG_0x01 = 0x01,
-        FLAG_0x02 = 0x02,
-        FLAG_0x04 = 0x04,
-        FLAG_0x08 = 0x08,
-        FLAG_0x10 = 0x10,
+        FLAG_0x01 = 1 << 0,
+        FLAG_0x02 = 1 << 1,
+        FLAG_0x04 = 1 << 2,
+        FLAG_0x08 = 1 << 3,
+        FLAG_0x10 = 1 << 4,
     };
 
     void setFlag(u32 flag) {
@@ -705,7 +705,6 @@ public:
     static void onRoomChange();
 
     static void initEventActor(dAcBase_c *actor);
-    // Something like isActorInEvent maybe?
     static bool isActorInEvent(dAcBase_c *actor);
     static void clearEventActor(dAcBase_c *actor);
     static void findAndForceInitEventActor(dAcBase_c *ac, const char *name);
