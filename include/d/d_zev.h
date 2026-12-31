@@ -358,7 +358,7 @@ public:
     int findActorIndexByArg(int arg);
     dAcBase_c *findActorBySpecialName(const char *name);
 
-    bool setActorRef(int idx, dAcBase_c *ac);
+    void setActorRef(int idx, dAcBase_c *ac);
 
     bool checkSceneMask(u32 mask);
 

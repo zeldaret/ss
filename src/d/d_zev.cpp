@@ -1230,7 +1230,7 @@ bool dZevEvent_c::checkSceneMask(u32 mask) {
     return (mpCurrentScene->field_0x20 & mask) != 0;
 }
 
-bool dZevEvent_c::setActorRef(int idx, dAcBase_c *ac) {
+void dZevEvent_c::setActorRef(int idx, dAcBase_c *ac) {
     if (ac != nullptr) {
         mOtherActors[idx].link(ac);
     } else {
