@@ -152,6 +152,7 @@ d/a/e/d_a_en_base.cpp:
 	.data       start:0x80501638 end:0x805016E0
 	.sdata      start:0x80571930 end:0x80571948
 	.sbss       start:0x80575098 end:0x805750A0
+	.sdata2     start:0x80576CC8 end:0x80576D10
 	.bss        start:0x80597020 end:0x80597030
 
 d/a/npc/d_a_npc.cpp:
@@ -334,6 +335,7 @@ d/d_sys.cpp:
 d/d_sys_init.cpp:
 	.text       start:0x80064F30 end:0x80065034 align:16
 	.ctors      start:0x804DB698 end:0x804DB69C
+	.data       start:0x8050DF10 end:0x8050DF28
 	.sbss       start:0x80575248 end:0x80575250
 
 toBeSorted/arc_callback_handler.cpp:
@@ -346,6 +348,7 @@ toBeSorted/arc_callback_handler.cpp:
 d/d_video.cpp:
 	.text       start:0x80065590 end:0x800655F4 align:16
 	.sbss       start:0x80575258 end:0x80575260
+	.sdata2     start:0x80577930 end:0x80577938
 
 d/d_cursor_hit_check.cpp:
 	.text       start:0x80065600 end:0x800664EC align:16
@@ -1977,11 +1980,15 @@ c/c_math.cpp:
 	.sdata2     start:0x8057CC58 end:0x8057CC80
 
 c/c_rand.cpp:
-	.text       start:0x802E0D00 end:0x802E0E64 align:16
+	.text       start:0x802E0D00 end:0x802E0E1C align:16
 	.ctors      start:0x804DB8BC end:0x804DB8C0
-	.sdata      start:0x80573FB0 end:0x80573FB8
 	.sbss       start:0x80575BA0 end:0x80575BA8
-	.sdata2     start:0x8057CC80 end:0x8057CC98
+	.sdata2     start:0x8057CC80 end:0x8057CC90
+
+c/c_random.cpp:
+	.text       start:0x802E0E20 end:0x802E0E64 align:16
+	.sdata      start:0x80573FB0 end:0x80573FB8
+	.sdata2     start:0x8057CC90 end:0x8057CC98
 
 c/c_tree.cpp:
 	.text       start:0x802E0E70 end:0x802E1140 align:16

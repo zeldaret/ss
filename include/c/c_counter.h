@@ -13,15 +13,16 @@ public:
         m_gameFrame++;
     }
 
-    static void IncrementUnkCounter() {
-        m_unkCounter++;
+    static void IncrementExeFrame() {
+        m_exeFrame++;
     }
 
     static void clear();
 
 private:
+    // from NSMBW
     static s32 m_gameFrame;
-    static s32 m_unkCounter;
+    static s32 m_exeFrame;
 };
 
 #endif

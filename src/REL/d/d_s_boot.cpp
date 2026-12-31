@@ -264,7 +264,7 @@ sFPhaseBase::sFPhaseState dScBoot_c::cb6() {
 }
 
 sFPhaseBase::sFPhaseState dScBoot_c::cb7() {
-    if (!dDyl::destroy()) {
+    if (!dDyl::InitAsyncIsDone()) {
         return sFPhaseBase::PHASE_RETRY;
     }
 
@@ -278,7 +278,7 @@ sFPhaseBase::sFPhaseState dScBoot_c::cb7() {
 
     bool allOk = true;
     for (int i = 0; i < ARRAY_LENGTH(profilesToLoad); i++) {
-        if (!dDyl::isLinked(profilesToLoad[i]) && dDyl::tryLink(profilesToLoad[i]) != 1) {
+        if (!dDyl::isLinked(profilesToLoad[i]) && dDyl::LinkASync(profilesToLoad[i]) != 1) {
             allOk = false;
         }
     }

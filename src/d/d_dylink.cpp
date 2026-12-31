@@ -92,7 +92,7 @@ BOOL Unlink(u16 relId) {
     return false;
 }
 
-int tryLink(u16 relId) {
+int LinkASync(u16 relId) {
     if (!Initialized) {
         return 0;
     }
@@ -320,7 +320,7 @@ void *dvdCallback(void *arg) {
     return reinterpret_cast<void *>(true);
 }
 
-void initModule() {
+void InitAsync() {
     initDylinkHeap(0x2bf, DYNAMIC_NAME_TABLE, 0x27c, mHeap::g_dylinkHeap);
     DVD = mDvd_callback_c::createOrDie(dvdCallback, mHeap::g_dylinkHeap);
 }
@@ -329,7 +329,7 @@ void initRelsArc() {
     DVD = mDvd_callback_c::createOrDie(loadRelsArcCallback, nullptr);
 }
 
-bool destroy() {
+bool InitAsyncIsDone() {
     if (DVD == nullptr) {
         return true;
     }
@@ -364,7 +364,7 @@ BOOL dDynamicModuleControl::do_link() const {
     u16 *rel = mPtr;
     for (int i = 0; i < mCount; i++) {
         bool linked = dDyl::isLinked(*rel);
-        if (!linked && dDyl::tryLink(*rel) != 1) {
+        if (!linked && dDyl::LinkASync(*rel) != 1) {
             result = false;
             goto end;
         }
