@@ -498,7 +498,7 @@ u32 dZevActor_c::getCommand(int dataIdx) {
     }
 }
 
-int dZevActor_c::getCutUnk(int dataIdx) {
+s16 dZevActor_c::getCutUnk(int dataIdx) {
     ZevCutData *data = getCutData(dataIdx, -1);
     if (data != nullptr) {
         return data->field_0x4;
@@ -1425,6 +1425,15 @@ u32 ActorEventRelated::getCurrentEventCommand() {
     if (getCutIndex() != -1) {
         (void)getActor()->getCut(mCutIndex);
         ret = getActor()->getCommand(0);
+    }
+    return ret;
+}
+
+int ActorEventRelated::getSomeEventRelatedNumber() {
+    s32 ret = -1;
+    if (getCutIndex() != -1) {
+        (void)getActor()->getCut(mCutIndex);
+        ret = getActor()->getCutUnk(0);
     }
     return ret;
 }

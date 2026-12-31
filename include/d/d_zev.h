@@ -173,7 +173,7 @@ public:
     bool tryAdvanceCut();
     void signalAdvance(int signal);
     u32 getCommand(int dataIdx);
-    int getCutUnk(int dataIdx);
+    s16 getCutUnk(int dataIdx);
     int getIntData(int **outData, int name, int dataIdx);
     int getFloatData(f32 **outData, int name, int dataIdx);
     int getVecData(Vec **outData, int name, int dataIdx);
