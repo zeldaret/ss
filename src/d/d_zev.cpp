@@ -492,7 +492,7 @@ void dZevActor_c::signalAdvance(int signal) {
 u32 dZevActor_c::getCommand(int dataIdx) {
     ZevCutData *data = getCutData(dataIdx, -1);
     if (data != nullptr) {
-        return data->name;
+        return data->command;
     } else {
         return '????';
     }
@@ -512,7 +512,7 @@ int dZevActor_c::getIntData(int **outData, int name, int dataIdx) {
     bool valid = data != nullptr;
     for (int i = 0; valid && i < data->dataNum; i++) {
         ZevDatum *datum = mpEvent->getFile()->getDatum(data->dataOfs + i);
-        if (name == datum->command) {
+        if (name == datum->name) {
             if (datum->type == ZEV_TYPE_INTEGER) {
                 *outData = mpEvent->getFile()->getInteger(datum->index);
                 return datum->length;
@@ -529,7 +529,7 @@ int dZevActor_c::getFloatData(f32 **outData, int name, int dataIdx) {
     bool valid = data != nullptr;
     for (int i = 0; valid && i < data->dataNum; i++) {
         ZevDatum *datum = mpEvent->getFile()->getDatum(data->dataOfs + i);
-        if (name == datum->command) {
+        if (name == datum->name) {
             if (datum->type == ZEV_TYPE_FLOAT) {
                 *outData = mpEvent->getFile()->getFloat(datum->index);
                 return datum->length;
@@ -546,7 +546,7 @@ int dZevActor_c::getVecData(Vec **outData, int name, int dataIdx) {
     bool valid = data != nullptr;
     for (int i = 0; valid && i < data->dataNum; i++) {
         ZevDatum *datum = mpEvent->getFile()->getDatum(data->dataOfs + i);
-        if (datum != nullptr && name == datum->command) {
+        if (datum != nullptr && name == datum->name) {
             if (datum->type == ZEV_TYPE_FLOAT) {
                 *outData = (Vec *)mpEvent->getFile()->getFloat(datum->index);
                 return datum->length / 3;
@@ -562,7 +562,7 @@ int dZevActor_c::getStringData(char **outData, int name, int dataIdx) {
     ZevCutData *data = getCutData(dataIdx, -1);
     for (int i = 0; i < data->dataNum; i++) {
         ZevDatum *datum = mpEvent->getFile()->getDatum(data->dataOfs + i);
-        if (datum != nullptr && name == datum->command) {
+        if (datum != nullptr && name == datum->name) {
             if (datum->type == ZEV_TYPE_STRING) {
                 *outData = (char *)mpEvent->getFile()->getString(datum->index);
                 return datum->length;

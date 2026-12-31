@@ -59,7 +59,7 @@ struct ZevCut {
 
 /** Ghidra: "ZevStep2" */
 struct ZevCutData {
-    /* 0x00 */ u32 name;
+    /* 0x00 */ u32 command;
     /* 0x04 */ s16 field_0x4;
     /* 0x06 */ u16 index;
     /* 0x08 */ s16 dataOfs;
@@ -74,7 +74,7 @@ enum ZevDatumType {
 
 /** Ghidra: "ZevLinkToData" */
 struct ZevDatum {
-    /* 0x00 */ s32 command;
+    /* 0x00 */ s32 name;
     /* 0x04 */ u8 _0x04[0x06 - 0x04];
     /* 0x06 */ s16 type;
     /* 0x08 */ s16 index;
