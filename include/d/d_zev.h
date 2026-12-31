@@ -32,7 +32,7 @@ struct ZevHeader {
 struct ZevScene {
     /* 0x00 */ char name[0x20];
     /* 0x20 */ s16 field_0x20;
-    /* 0x22 */ u8 _0x22[0x24 - 0x22];
+    /* 0x22 */ u8 _0x22[0x24 - 0x22]; // unused, always 0
     /* 0x24 */ s16 actorOfs;
     /* 0x28 */ s16 actorNum;
 };
@@ -40,8 +40,8 @@ struct ZevScene {
 /** Ghidra: "ZevActorDef" */
 struct ZevActor {
     /* 0x00 */ char name[0x20];
-    /* 0x20 */ s16 field_0x20;
-    /* 0x22 */ u8 _0x22[0x24 - 0x22];
+    /* 0x20 */ s16 id;
+    /* 0x22 */ s16 sceneNo; // unused
     /* 0x24 */ s16 cutOfs;
     /* 0x28 */ s16 cutNum;
 };
@@ -51,8 +51,8 @@ struct ZevCut {
     /* 0x00 */ char name[0x10];
     /* 0x10 */ s16 waitFor;
     /* 0x12 */ s16 actorNo;
-    /* 0x14 */ s16 field_0x14;
-    /* 0x16 */ u8 _0x16[2];
+    /* 0x14 */ s16 idxInActor;
+    /* 0x16 */ u8 _0x16[2]; // ununsed, always 0
     /* 0x18 */ s16 index;
     /* 0x1A */ s16 advanceConditionNum;
 };
@@ -60,7 +60,7 @@ struct ZevCut {
 /** Ghidra: "ZevStep2" */
 struct ZevCutData {
     /* 0x00 */ u32 command;
-    /* 0x04 */ s16 field_0x4;
+    /* 0x04 */ s16 id;
     /* 0x06 */ u16 index;
     /* 0x08 */ s16 dataOfs;
     /* 0x0A */ s16 dataNum;
@@ -75,7 +75,7 @@ enum ZevDatumType {
 /** Ghidra: "ZevLinkToData" */
 struct ZevDatum {
     /* 0x00 */ s32 name;
-    /* 0x04 */ u8 _0x04[0x06 - 0x04];
+    /* 0x04 */ s16 id; // unused
     /* 0x06 */ s16 type;
     /* 0x08 */ s16 index;
     /* 0x0A */ s16 length;
@@ -173,7 +173,7 @@ public:
     bool tryAdvanceCut();
     void signalAdvance(int signal);
     u32 getCommand(int dataIdx);
-    s16 getCutUnk(int dataIdx);
+    s16 getCutId(int dataIdx);
     int getIntData(int **outData, int name, int dataIdx);
     int getFloatData(f32 **outData, int name, int dataIdx);
     int getVecData(Vec **outData, int name, int dataIdx);

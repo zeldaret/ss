@@ -352,7 +352,7 @@ void dZevActor_c::init(ZevActor *zevActor, dZevEvent_c *event) {
             mAvailableCutsMask |= 1 << i;
         }
         mZevActorName = mpZevActor->name;
-        field_0x40 = mpZevActor->field_0x20;
+        field_0x40 = mpZevActor->id;
         ZevCut *cut = getCut(0);
         if (cut != nullptr) {
             for (int i = 0; i < cut->advanceConditionNum; i++) {
@@ -498,10 +498,10 @@ u32 dZevActor_c::getCommand(int dataIdx) {
     }
 }
 
-s16 dZevActor_c::getCutUnk(int dataIdx) {
+s16 dZevActor_c::getCutId(int dataIdx) {
     ZevCutData *data = getCutData(dataIdx, -1);
     if (data != nullptr) {
-        return data->field_0x4;
+        return data->id;
     } else {
         return -1;
     }
@@ -749,7 +749,7 @@ bool dZevEvent_c::cutCompletedMaybe(int cutIdx) {
     for (int i = 0; i < ARRAY_LENGTH(mActors); i++) {
         if (ac == mActors[i].getZevActor()) {
             return !isOutstandingActor(1 << i) ||
-                   mActors[i].advanceConditionMet(mpCurrentFile->getCut(cutIdx)->field_0x14);
+                   mActors[i].advanceConditionMet(mpCurrentFile->getCut(cutIdx)->idxInActor);
         }
     }
 
@@ -800,7 +800,7 @@ int dZevEvent_c::findAndInitEventActor(ZevActor *ac) {
     }
 
     if (targetSlot != -1) {
-        int f = ac->field_0x20;
+        int f = ac->id;
         if (f == 0 || f == 1 || f == 3 || f == 4 || f == 5 || f == 55) {
             mActors[targetSlot].init(ac, this, f);
         } else if (strchr(ac->name, '@') != nullptr || strchr(ac->name, ':') != nullptr) {
@@ -1433,7 +1433,7 @@ int ActorEventRelated::getSomeEventRelatedNumber() {
     s32 ret = -1;
     if (getCutIndex() != -1) {
         (void)getActor()->getCut(mCutIndex);
-        ret = getActor()->getCutUnk(0);
+        ret = getActor()->getCutId(0);
     }
     return ret;
 }
