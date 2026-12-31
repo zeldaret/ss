@@ -19,6 +19,7 @@
 #include "d/col/cc/d_cc_s.h"
 #include "d/d_light_env.h"
 #include "d/d_linkage.h"
+#include "d/d_zev.h"
 #include "d/flag/dungeonflag_manager.h"
 #include "d/flag/sceneflag_manager.h"
 #include "d/snd/d_snd_wzsound.h"
@@ -192,11 +193,9 @@ int dAcOtubo_c::actorExecute() {
     return SUCCEEDED;
 }
 
-extern "C" void fn_800A0550(dAcBase_c *);
-
 void dAcOtubo_c::registerInEvent() {
     if (EventManager::isCurrentEvent("HoleIn") || EventManager::isCurrentEvent("HoleOut")) {
-        fn_800A0550(this);
+        EventManager::initEventActor(this);
     }
 }
 
